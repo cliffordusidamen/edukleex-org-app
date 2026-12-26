@@ -65,10 +65,84 @@ export type School = {
     has_multiple_programmes: boolean;
     primary_color?: string | null;
     foreground_color?: string | null;
+    current_session_external_id?: string | null;
+    current_session_name?: string | null;
+    current_term_external_id?: string | null;
+    current_term_name?: string | null;
+    current_term_start_date?: string | null;
+    current_term_end_date?: string | null;
+    current_enrolment_count?: number | null;
+    saas_term_state_synced_at?: string | null;
     country?: Country;
     country_id?: number;
     created_at: string;
     updated_at: string;
+};
+
+export type SubscriptionStatus =
+    | 'trial'
+    | 'active'
+    | 'past_due'
+    | 'suspended'
+    | 'cancelled';
+
+export type SubscriptionSummary = {
+    id: number;
+    status: SubscriptionStatus;
+    plan_code: string;
+    plan_name: string;
+    currency: string;
+    daily_rate_minor: number;
+    trial_start: string | null;
+    trial_end: string | null;
+    valid_from: string | null;
+    valid_to: string | null;
+    grace_ends_at: string | null;
+};
+
+export type BillingPeriodSummary = {
+    id: number;
+    external_term_id: string;
+    external_session_id: string | null;
+    term_start_date: string;
+    term_end_date: string;
+    billable_days: number;
+    daily_rate_minor: number;
+    seat_price_minor: number;
+    currency: string;
+    status: string;
+    enrolment_count: number | null;
+    covered_students: number | null;
+    uncovered_students: number | null;
+    seat_capacity: number | null;
+    calculated_at: string | null;
+};
+
+export type StudentCoverageSummary = {
+    total_students: number | null;
+    covered_students: number | null;
+    uncovered_students: number | null;
+    seat_capacity: number | null;
+    unused_seats: number | null;
+    payment_total_minor: number | null;
+    next_seat_credit_minor: number | null;
+    currency: string | null;
+    calculated_at: string | null;
+    source: 'covered_seats' | 'allocations' | 'school_enrolment' | 'none';
+};
+
+export type SchoolStatusSummary = {
+    current_session_external_id: string | null;
+    current_session_name: string | null;
+    current_term_external_id: string | null;
+    current_term_name: string | null;
+    current_term_start_date: string | null;
+    current_term_end_date: string | null;
+    current_enrolment_count: number | null;
+    saas_term_state_synced_at: string | null;
+    subscription: SubscriptionSummary | null;
+    billing_period: BillingPeriodSummary | null;
+    coverage: StudentCoverageSummary;
 };
 
 export type Person = {

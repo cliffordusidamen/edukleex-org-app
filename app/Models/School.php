@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class School extends Model
 {
@@ -25,9 +27,37 @@ class School extends Model
         });
     }
 
+    protected function casts(): array
+    {
+        return [
+            'has_multiple_programmes' => 'boolean',
+            'current_term_start_date' => 'date',
+            'current_term_end_date' => 'date',
+            'current_enrolment_count' => 'integer',
+            'saas_term_state_synced_at' => 'datetime',
+        ];
+    }
+
     public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function currentSubscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)
+            ->whereIn('status', Subscription::CURRENT_STATUSES)
+            ->latestOfMany();
+    }
+
+    public function billingPeriods(): HasMany
+    {
+        return $this->hasMany(BillingPeriod::class);
     }
 
     public function getLogoUrlAttribute(): ?string

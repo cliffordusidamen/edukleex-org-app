@@ -1,9 +1,10 @@
 import { Head, router, useForm } from "@inertiajs/react";
 import { index, show } from "@/routes/schools";
-import { Person, School } from "@/types";
-import { ArrowLeft, Building2, CreditCard, LayoutGrid, Users, Plus, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { BillingPeriodSummary, Person, School, SchoolStatusSummary } from "@/types";
+import { ArrowLeft, CreditCard, LayoutGrid, Users, Plus, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 import { MouseEvent, useState } from "react";
+import { SchoolOverviewPanel, SchoolSubscriptionsPanel } from "./school-status-views";
 import { 
     Dialog, 
     DialogContent, 
@@ -39,10 +40,18 @@ interface PaginatedEmployees {
     total: number;
 }
 
-export default function SchoolShow({ school, tab, employees }: {
+export default function SchoolShow({
+    school,
+    tab,
+    employees,
+    statusSummary,
+    billingPeriods = [],
+}: {
     school: School;
     tab: TabKey;
     employees?: PaginatedEmployees;
+    statusSummary?: SchoolStatusSummary;
+    billingPeriods?: BillingPeriodSummary[];
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -164,11 +173,11 @@ export default function SchoolShow({ school, tab, employees }: {
             </div>
 
             <div className="mt-8">
-                {tab === 'overview' && (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-16 text-center">
-                        <Building2 size={28} className="text-neutral-400" />
-                        <p className="text-lg font-medium">Coming soon</p>
-                    </div>
+                {tab === 'overview' && statusSummary && (
+                    <SchoolOverviewPanel
+                        summary={statusSummary}
+                        onViewSubscriptions={() => router.visit(show(school).url + '/subscriptions')}
+                    />
                 )}
 
                 {tab === 'employees' && (
@@ -457,11 +466,11 @@ export default function SchoolShow({ school, tab, employees }: {
                     </div>
                 )}
 
-                {tab === 'subscriptions' && (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-16 text-center">
-                        <Building2 size={28} className="text-neutral-400" />
-                        <p className="text-lg font-medium">Coming soon</p>
-                    </div>
+                {tab === 'subscriptions' && statusSummary && (
+                    <SchoolSubscriptionsPanel
+                        summary={statusSummary}
+                        billingPeriods={billingPeriods}
+                    />
                 )}
             </div>
         </>
