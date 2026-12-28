@@ -160,3 +160,76 @@ export type Person = {
 
 }
 
+export type InvoiceCalculationSnapshot = {
+    external_term_id: string | null;
+    session_name: string | null;
+    term_name: string | null;
+    enrolment_count: number | null;
+    total_enrolment_count: number | null;
+    previously_billed_enrolment_count: number | null;
+    billable_days: number | null;
+    billing_type: string | null;
+    daily_rate_minor: number | null;
+    period_price_minor: number | null;
+    seat_price_minor: number | null;
+    gross_amount_minor: number | null;
+    discount_id: number | null;
+    discount_code: string | null;
+    discount_type: string | null;
+    discount_percentage_basis_points: number;
+    discount_amount_minor: number;
+    net_amount_minor: number | null;
+};
+
+export type Invoice = {
+    id: number;
+    invoice_number: string | null;
+    kind: string;
+    status: string;
+    is_voided: boolean;
+    is_overdue: boolean;
+    amount_minor: number;
+    currency: string;
+    issued_at: string | null;
+    due_at: string | null;
+    voided_at: string | null;
+    void_reason: string | null;
+    school: {
+        id: number;
+        name: string;
+        default_subdomain: string | null;
+        country_name: string | null;
+        logo_url: string | null;
+    } | null;
+    billing_period: {
+        id: number;
+        external_term_id: string;
+        external_session_id: string | null;
+        term_start_date: string | null;
+        term_end_date: string | null;
+        billable_days: number;
+        billing_type: string;
+        daily_rate_minor: number | null;
+        period_price_minor: number | null;
+        seat_price_minor: number;
+        currency: string;
+        status: string;
+    } | null;
+    period_label: {
+        session_name: string | null;
+        term_name: string | null;
+    };
+    calculation_snapshot?: InvoiceCalculationSnapshot | null;
+};
+
+export type InvoiceSummary = {
+    total_count: number;
+    active_count: number;
+    overdue_count: number;
+    void_count: number;
+    totals_by_currency: Array<{
+        currency: string;
+        amount_minor: number;
+    }>;
+};
+

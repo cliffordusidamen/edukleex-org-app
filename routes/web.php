@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OrganisationUserController;
 use App\Http\Controllers\SchoolController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,15 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('schools/{school}/show/subscriptions', [SchoolController::class, 'show'])
         ->defaults('tab', 'subscriptions')
         ->name('schools.show.subscriptions');
+
+    Route::prefix('invoices')->name('invoices.')->group(function () {
+        Route::get('/', [InvoiceController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{invoice}', [InvoiceController::class, 'show'])
+            ->whereNumber('invoice')
+            ->name('show');
+    });
 });
 
 Route::middleware(['auth', 'active'])->prefix('users')->name('users.')->group(function () {

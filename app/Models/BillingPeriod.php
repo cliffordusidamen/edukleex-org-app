@@ -18,6 +18,7 @@ class BillingPeriod extends Model
             'term_end_date' => 'date',
             'billable_days' => 'integer',
             'daily_rate_minor' => 'integer',
+            'period_price_minor' => 'integer',
             'seat_price_minor' => 'integer',
             'enrolment_count' => 'integer',
         ];
@@ -41,5 +42,10 @@ class BillingPeriod extends Model
     public function seatAllocations(): HasMany
     {
         return $this->hasMany(CoveredSeatAllocation::class);
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class);
     }
 }

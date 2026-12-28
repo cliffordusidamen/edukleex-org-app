@@ -1,0 +1,499 @@
+<?php
+
+use App\Http\Middleware\DomainCheckMiddleware;
+use App\Models\BillingPeriod;
+use App\Models\Charge;
+use App\Models\School;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    Schema::create('countries', function (Blueprint $table) {
+        $table->increments('id');
+        $table->string('name');
+    });
+
+    Schema::create('organisation_users', function (Blueprint $table) {
+        $table->id();
+        $table->unsignedBigInteger('organisation_id');
+        $table->string('first_name');
+        $table->string('last_name');
+        $table->string('email')->unique();
+        $table->timestamp('email_verified_at')->nullable();
+        $table->string('password');
+        $table->boolean('is_active')->default(true);
+        $table->rememberToken();
+        $table->timestamps();
+    });
+
+    Schema::create('schools', function (Blueprint $table) {
+        $table->id();
+        $table->unsignedBigInteger('organisation_id');
+        $table->string('name');
+        $table->string('slogan')->nullable();
+        $table->unsignedInteger('country_id')->nullable();
+        $table->string('db_name')->nullable()->unique();
+        $table->string('default_subdomain')->unique();
+        $table->string('custom_domain')->nullable()->unique();
+        $table->string('logo', 2048)->nullable();
+        $table->string('primary_color', 20)->default('#225dbf');
+        $table->string('foreground_color', 20)->default('#ffffff');
+        $table->boolean('has_multiple_programmes')->default(false);
+        $table->string('preferred_locale', 10)->default('en');
+        $table->string('current_session_external_id')->nullable();
+        $table->string('current_session_name')->nullable();
+        $table->string('current_term_external_id')->nullable();
+        $table->string('current_term_name')->nullable();
+        $table->date('current_term_start_date')->nullable();
+        $table->date('current_term_end_date')->nullable();
+        $table->unsignedInteger('current_enrolment_count')->nullable();
+        $table->timestamp('saas_term_state_synced_at')->nullable();
+        $table->timestamps();
+    });
+
+    Schema::create('subscriptions', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+        $table->unsignedBigInteger('plan_id');
+        $table->unsignedBigInteger('plan_price_id')->nullable();
+        $table->string('plan_code_snapshot');
+        $table->string('plan_name_snapshot');
+        $table->unsignedBigInteger('daily_rate_minor');
+        $table->string('currency', 3);
+        $table->string('status');
+        $table->date('trial_start')->nullable();
+        $table->date('trial_end')->nullable();
+        $table->date('valid_from')->nullable();
+        $table->date('valid_to')->nullable();
+        $table->date('grace_ends_at')->nullable();
+        $table->unsignedInteger('entitlement_version')->default(1);
+        $table->timestamps();
+    });
+
+    Schema::create('billing_periods', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+        $table->foreignId('subscription_id')->nullable()->constrained()->nullOnDelete();
+        $table->unsignedBigInteger('plan_price_id')->nullable();
+        $table->string('external_term_id');
+        $table->string('external_session_id')->nullable();
+        $table->date('term_start_date');
+        $table->date('term_end_date');
+        $table->unsignedSmallInteger('billable_days');
+        $table->unsignedBigInteger('daily_rate_minor')->nullable();
+        $table->unsignedBigInteger('period_price_minor')->nullable();
+        $table->string('billing_type')->default('daily');
+        $table->unsignedBigInteger('seat_price_minor');
+        $table->string('currency', 3);
+        $table->string('status')->default('open');
+        $table->unsignedInteger('enrolment_count')->nullable();
+        $table->timestamps();
+    });
+
+    Schema::create('charges', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('billing_period_id')->constrained()->cascadeOnDelete();
+        $table->string('kind');
+        $table->unsignedBigInteger('amount_minor');
+        $table->string('currency', 3);
+        $table->string('status')->default('draft');
+        $table->json('calculation_snapshot')->nullable();
+        $table->timestamp('issued_at')->nullable();
+        $table->string('invoice_number', 64)->nullable()->unique();
+        $table->date('due_at')->nullable();
+        $table->unsignedBigInteger('issued_by')->nullable();
+        $table->timestamp('voided_at')->nullable();
+        $table->unsignedBigInteger('voided_by')->nullable();
+        $table->string('void_reason')->nullable();
+        $table->timestamps();
+    });
+
+    DB::table('countries')->insert(['id' => 1, 'name' => 'Nigeria']);
+
+    session(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']]);
+
+    $this->userId = DB::table('organisation_users')->insertGetId([
+        'organisation_id' => 1,
+        'first_name' => 'Ada',
+        'last_name' => 'Lovelace',
+        'email' => 'ada@acme.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->user = User::query()->findOrFail($this->userId);
+
+    $this->schoolId = DB::table('schools')->insertGetId([
+        'organisation_id' => 1,
+        'name' => 'Greenfield Academy',
+        'country_id' => 1,
+        'default_subdomain' => 'greenfield.educliks.com',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->secondSchoolId = DB::table('schools')->insertGetId([
+        'organisation_id' => 1,
+        'name' => 'Oakridge High',
+        'country_id' => 1,
+        'default_subdomain' => 'oakridge.educliks.com',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->otherOrgSchoolId = DB::table('schools')->insertGetId([
+        'organisation_id' => 999,
+        'name' => 'Other Org School',
+        'country_id' => 1,
+        'default_subdomain' => 'other.educliks.com',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->period = BillingPeriod::create([
+        'school_id' => $this->schoolId,
+        'external_term_id' => 'term-1',
+        'external_session_id' => 'sess-1',
+        'term_start_date' => '2026-09-14',
+        'term_end_date' => '2026-12-18',
+        'billable_days' => 96,
+        'daily_rate_minor' => 1000,
+        'seat_price_minor' => 96000,
+        'currency' => 'NGN',
+        'status' => 'open',
+        'enrolment_count' => 10,
+    ]);
+
+    $this->secondPeriod = BillingPeriod::create([
+        'school_id' => $this->secondSchoolId,
+        'external_term_id' => 'term-2',
+        'term_start_date' => '2026-09-14',
+        'term_end_date' => '2026-12-18',
+        'billable_days' => 96,
+        'daily_rate_minor' => 500,
+        'seat_price_minor' => 48000,
+        'currency' => 'USD',
+        'status' => 'open',
+        'enrolment_count' => 5,
+    ]);
+
+    $this->otherOrgPeriod = BillingPeriod::create([
+        'school_id' => $this->otherOrgSchoolId,
+        'external_term_id' => 'term-other',
+        'term_start_date' => '2026-09-14',
+        'term_end_date' => '2026-12-18',
+        'billable_days' => 96,
+        'daily_rate_minor' => 500,
+        'seat_price_minor' => 48000,
+        'currency' => 'NGN',
+        'status' => 'open',
+        'enrolment_count' => 4,
+    ]);
+});
+
+test('guests are redirected from invoices pages', function () {
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0001',
+        'issued_at' => now(),
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->get(route('invoices.index'))
+        ->assertRedirect(route('login'));
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->get(route('invoices.show', $invoice))
+        ->assertRedirect(route('login'));
+});
+
+test('index lists only issued invoices for the current organisation and computes summary accurately', function () {
+    // Draft (must be excluded)
+    Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 100000,
+        'currency' => 'NGN',
+        'status' => 'draft',
+    ]);
+
+    // Issued overdue NGN
+    Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0001',
+        'issued_at' => now()->subDays(20),
+        'due_at' => now()->subDays(5)->toDateString(),
+        'calculation_snapshot' => [
+            'session_name' => '2026/2027',
+            'term_name' => 'First Term',
+        ],
+    ]);
+
+    // Voided NGN (included in list & void count, excluded from totals_by_currency and overdue)
+    Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'delta',
+        'amount_minor' => 50000,
+        'currency' => 'NGN',
+        'status' => 'void',
+        'invoice_number' => 'INV-2026-0002',
+        'issued_at' => now()->subDays(10),
+        'due_at' => now()->subDays(2)->toDateString(),
+        'voided_at' => now()->subDay(),
+        'void_reason' => 'Duplicate charge',
+    ]);
+
+    // Issued USD (second school)
+    Charge::create([
+        'billing_period_id' => $this->secondPeriod->id,
+        'kind' => 'initial',
+        'amount_minor' => 240000,
+        'currency' => 'USD',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0003',
+        'issued_at' => now()->subDay(),
+        'due_at' => now()->addDays(14)->toDateString(),
+    ]);
+
+    // Other organisation's issued invoice (must be excluded)
+    Charge::create([
+        'billing_period_id' => $this->otherOrgPeriod->id,
+        'kind' => 'initial',
+        'amount_minor' => 999999,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-OTHER-0001',
+        'issued_at' => now(),
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invoices/index')
+            ->has('invoices.data', 3)
+            ->where('invoices.data.0.invoice_number', 'INV-2026-0003')
+            ->where('invoices.data.1.invoice_number', 'INV-2026-0002')
+            ->where('invoices.data.1.is_voided', true)
+            ->where('invoices.data.2.invoice_number', 'INV-2026-0001')
+            ->where('invoices.data.2.is_overdue', true)
+            ->where('invoices.data.2.period_label.term_name', 'First Term')
+            ->where('summary.total_count', 3)
+            ->where('summary.active_count', 2)
+            ->where('summary.overdue_count', 1)
+            ->where('summary.void_count', 1)
+            ->where('summary.totals_by_currency', [
+                ['currency' => 'NGN', 'amount_minor' => 192000],
+                ['currency' => 'USD', 'amount_minor' => 240000],
+            ])
+            ->has('schools', 2)
+        );
+});
+
+test('index supports search, school, and status filters', function () {
+    Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-GREEN-001',
+        'issued_at' => now()->subDays(10),
+        'due_at' => now()->subDays(2)->toDateString(),
+    ]);
+
+    Charge::create([
+        'billing_period_id' => $this->secondPeriod->id,
+        'kind' => 'initial',
+        'amount_minor' => 240000,
+        'currency' => 'USD',
+        'status' => 'paid',
+        'invoice_number' => 'INV-OAK-002',
+        'issued_at' => now()->subDays(5),
+        'due_at' => now()->addDays(10)->toDateString(),
+    ]);
+
+    Charge::create([
+        'billing_period_id' => $this->secondPeriod->id,
+        'kind' => 'delta',
+        'amount_minor' => 50000,
+        'currency' => 'USD',
+        'status' => 'voided',
+        'invoice_number' => 'INV-OAK-003',
+        'issued_at' => now()->subDays(2),
+        'voided_at' => now()->subDay(),
+    ]);
+
+    $request = $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user);
+
+    // Search by invoice number
+    $request->get(route('invoices.index', ['search' => 'green']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 1)
+            ->where('invoices.data.0.invoice_number', 'INV-GREEN-001')
+        );
+
+    // Filter by school_id
+    $request->get(route('invoices.index', ['school_id' => $this->secondSchoolId]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 2)
+        );
+
+    // Filter by overdue status
+    $request->get(route('invoices.index', ['status' => 'overdue']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 1)
+            ->where('invoices.data.0.invoice_number', 'INV-GREEN-001')
+        );
+
+    // Filter by void status (matches both void and voided)
+    $request->get(route('invoices.index', ['status' => 'void']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 1)
+            ->where('invoices.data.0.invoice_number', 'INV-OAK-003')
+        );
+
+    // Filter by paid status
+    $request->get(route('invoices.index', ['status' => 'paid']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 1)
+            ->where('invoices.data.0.invoice_number', 'INV-OAK-002')
+        );
+});
+
+test('show displays issued invoice details with calculation snapshot', function () {
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 172800,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0042',
+        'issued_at' => now()->subDay(),
+        'due_at' => now()->addDays(14)->toDateString(),
+        'calculation_snapshot' => [
+            'external_term_id' => 'term-1',
+            'session_name' => '2026/2027',
+            'term_name' => 'First Term',
+            'enrolment_count' => 2,
+            'total_enrolment_count' => 2,
+            'previously_billed_enrolment_count' => 0,
+            'billable_days' => 96,
+            'billing_type' => 'daily',
+            'daily_rate_minor' => 1000,
+            'period_price_minor' => null,
+            'seat_price_minor' => 96000,
+            'gross_amount_minor' => 192000,
+            'discount_id' => 3,
+            'discount_code' => 'EARLY10',
+            'discount_type' => 'percentage',
+            'discount_percentage_basis_points' => 1000,
+            'discount_amount_minor' => 19200,
+            'net_amount_minor' => 172800,
+        ],
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.show', $invoice))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invoices/show')
+            ->where('invoice.invoice_number', 'INV-2026-0042')
+            ->where('invoice.amount_minor', 172800)
+            ->where('invoice.school.name', 'Greenfield Academy')
+            ->where('invoice.calculation_snapshot.discount_code', 'EARLY10')
+            ->where('invoice.calculation_snapshot.discount_amount_minor', 19200)
+            ->where('invoice.calculation_snapshot.gross_amount_minor', 192000)
+            ->where('invoice.calculation_snapshot.net_amount_minor', 172800)
+        );
+});
+
+test('show displays voided invoice with void metadata', function () {
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'void',
+        'invoice_number' => 'INV-2026-0099',
+        'issued_at' => now()->subDays(5),
+        'voided_at' => now()->subDay(),
+        'void_reason' => 'Re-issued with corrected student count',
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.show', $invoice))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invoice.is_voided', true)
+            ->where('invoice.void_reason', 'Re-issued with corrected student count')
+            ->where('invoice.calculation_snapshot', null)
+        );
+});
+
+test('show returns 404 for draft charges and other organisation invoices', function () {
+    $draft = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'draft',
+    ]);
+
+    $otherOrgInvoice = Charge::create([
+        'billing_period_id' => $this->otherOrgPeriod->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-OTHER-0099',
+        'issued_at' => now(),
+    ]);
+
+    $request = $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user);
+
+    $request->get(route('invoices.show', $draft))->assertNotFound();
+    $request->get(route('invoices.show', $otherOrgInvoice))->assertNotFound();
+});
+
+test('index renders cleanly when no issued invoices exist', function () {
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invoices/index')
+            ->has('invoices.data', 0)
+            ->where('summary.total_count', 0)
+            ->where('summary.totals_by_currency', [])
+        );
+});
