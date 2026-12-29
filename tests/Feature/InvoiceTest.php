@@ -412,6 +412,7 @@ test('show displays issued invoice details with calculation snapshot', function 
             'discount_percentage_basis_points' => 1000,
             'discount_amount_minor' => 19200,
             'net_amount_minor' => 172800,
+            'payment_instructions' => "Success Bank\n2221112223\nCompany Name",
         ],
     ]);
 
@@ -429,6 +430,32 @@ test('show displays issued invoice details with calculation snapshot', function 
             ->where('invoice.calculation_snapshot.discount_amount_minor', 19200)
             ->where('invoice.calculation_snapshot.gross_amount_minor', 192000)
             ->where('invoice.calculation_snapshot.net_amount_minor', 172800)
+            ->where('invoice.calculation_snapshot.payment_instructions', "Success Bank\n2221112223\nCompany Name")
+        );
+});
+
+test('show normalizes blank or missing payment instructions to null', function () {
+    $blankInstructionsInvoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0043',
+        'issued_at' => now()->subDay(),
+        'calculation_snapshot' => [
+            'net_amount_minor' => 192000,
+            'payment_instructions' => '   ',
+        ],
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.show', $blankInstructionsInvoice))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invoice.calculation_snapshot.payment_instructions', null)
         );
 });
 

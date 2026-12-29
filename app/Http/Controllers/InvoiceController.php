@@ -249,6 +249,9 @@ class InvoiceController extends Controller
                 'discount_percentage_basis_points' => isset($snapshot['discount_percentage_basis_points']) ? (int) $snapshot['discount_percentage_basis_points'] : 0,
                 'discount_amount_minor' => isset($snapshot['discount_amount_minor']) ? (int) $snapshot['discount_amount_minor'] : 0,
                 'net_amount_minor' => isset($snapshot['net_amount_minor']) ? (int) $snapshot['net_amount_minor'] : null,
+                'payment_instructions' => isset($snapshot['payment_instructions']) && is_string($snapshot['payment_instructions']) && trim($snapshot['payment_instructions']) !== ''
+                    ? trim($snapshot['payment_instructions'])
+                    : null,
             ];
         }
 

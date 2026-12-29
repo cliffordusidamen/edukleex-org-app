@@ -5,6 +5,7 @@ import {
     Ban,
     CalendarDays,
     ExternalLink,
+    Landmark,
     Printer,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -56,6 +57,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
     const discountAmountMinor = snapshot?.discount_amount_minor ?? 0;
     const netAmountMinor = snapshot?.net_amount_minor ?? invoice.amount_minor;
     const hasDiscount = discountAmountMinor > 0;
+    const paymentInstructions = snapshot?.payment_instructions?.trim() || null;
 
     const lineItemTitle =
         invoice.kind.toLowerCase() === 'delta'
@@ -369,6 +371,18 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 </div>
                             </div>
                         </div>
+
+                        {paymentInstructions && (
+                            <div className="rounded-lg border bg-neutral-50/70 p-4 dark:bg-neutral-900/40 print:bg-transparent">
+                                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                    <Landmark className="h-3.5 w-3.5" />
+                                    Payment Instructions
+                                </p>
+                                <p className="text-sm whitespace-pre-line text-foreground">
+                                    {paymentInstructions}
+                                </p>
+                            </div>
+                        )}
 
                         <Separator />
 

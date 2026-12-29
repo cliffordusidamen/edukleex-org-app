@@ -179,6 +179,7 @@ export type InvoiceCalculationSnapshot = {
     discount_percentage_basis_points: number;
     discount_amount_minor: number;
     net_amount_minor: number | null;
+    payment_instructions: string | null;
 };
 
 export type Invoice = {
