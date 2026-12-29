@@ -34,6 +34,11 @@ class Payment extends Model
         return $this->belongsTo(BillingPeriod::class);
     }
 
+    public function isPending(): bool
+    {
+        return strtolower((string) $this->status) === self::STATUS_PENDING;
+    }
+
     public function getEvidenceUrlAttribute(): ?string
     {
         if (! $this->evidence_path) {

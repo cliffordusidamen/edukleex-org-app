@@ -45,6 +45,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/{invoice}/payments', [InvoiceController::class, 'storePayment'])
             ->whereNumber('invoice')
             ->name('payments.store');
+
+        Route::delete('/{invoice}/payments/{payment}', [InvoiceController::class, 'destroyPayment'])
+            ->whereNumber(['invoice', 'payment'])
+            ->name('payments.destroy');
     });
 });
 

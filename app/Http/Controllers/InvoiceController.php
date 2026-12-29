@@ -223,6 +223,70 @@ class InvoiceController extends Controller
             ->with('success', $successMessage);
     }
 
+    public function destroyPayment(Charge $invoice, Payment $payment)
+    {
+        $invoice = $this->resolveIssuedInvoice($invoice, ['billingPeriod.school']);
+
+        if ((int) $payment->charge_id !== (int) $invoice->id) {
+            abort(404);
+        }
+
+        if (! $payment->isPending()) {
+            return redirect()
+                ->route('invoices.show', $invoice)
+                ->withErrors(['message' => 'Only pending payments can be deleted.']);
+        }
+
+        $resp = $this->backOfficeService->deleteInvoicePayment($invoice->id, $payment->id);
+
+        if (! is_array($resp) || isset($resp['errors']) || ! isset($resp['data'])) {
+            $errors = is_array($resp) ? ($resp['errors'] ?? null) : null;
+
+            if (is_string($errors)) {
+                $errors = ['message' => $errors];
+            }
+
+            if (! is_array($errors) || $errors === []) {
+                $message = is_array($resp) && isset($resp['message']) && is_string($resp['message'])
+                    ? $resp['message']
+                    : 'Failed to delete payment details. Please try again.';
+                $errors = ['message' => $message];
+            } else {
+                $errors = collect($errors)->mapWithKeys(function ($value, $key) {
+                    if (is_array($value)) {
+                        $value = implode(' ', array_map(fn ($v) => is_string($v) ? $v : json_encode($v), $value));
+                    } elseif (! is_string($value)) {
+                        $value = json_encode($value);
+                    }
+
+                    if (is_int($key)) {
+                        $key = 'message';
+                    }
+
+                    return [$key => $value];
+                })->all();
+
+                if (empty($errors['message'])) {
+                    $errors['message'] = implode(' ', array_values($errors));
+                }
+            }
+
+            return redirect()
+                ->route('invoices.show', $invoice)
+                ->withErrors($errors);
+        }
+
+        $successMessage = isset($resp['message']) && is_string($resp['message'])
+            ? $resp['message']
+            : 'Payment details deleted successfully.';
+
+        flashSuccess($successMessage);
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('success', $successMessage);
+    }
+
     /**
      * @param  array<int|string, mixed>  $relations
      */
@@ -398,6 +462,7 @@ class InvoiceController extends Controller
                     'reference' => $payment->reference,
                     'notes' => $payment->notes,
                     'status' => strtolower((string) $payment->status),
+                    'can_delete' => $payment->isPending(),
                     'evidence_url' => $payment->evidence_url,
                     'evidence_original_name' => $payment->evidence_original_name,
                     'recorded_at' => $payment->recorded_at?->toIso8601String(),

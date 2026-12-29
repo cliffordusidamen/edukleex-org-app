@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -8,13 +8,23 @@ import {
     ImageIcon,
     Landmark,
     Printer,
+    Trash2,
     Upload,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import {
     Table,
@@ -64,6 +74,35 @@ function formatBasisPoints(basisPoints: number): string {
 export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
     const organisation = usePage().props.organisation as Organisation | undefined;
     const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+    const [paymentToDelete, setPaymentToDelete] = useState<InvoicePayment | null>(null);
+    const [deletingPayment, setDeletingPayment] = useState(false);
+
+    const handleDeletePayment = () => {
+        if (!paymentToDelete) {
+            return;
+        }
+
+        setDeletingPayment(true);
+        router.delete(`/invoices/${invoice.id}/payments/${paymentToDelete.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success('Payment details deleted successfully.');
+                setPaymentToDelete(null);
+            },
+            onError: (errors) => {
+                const message =
+                    (errors as Record<string, string>)?.message ||
+                    Object.values(errors ?? {}).find(
+                        (value) => typeof value === 'string' && value.trim() !== '',
+                    ) ||
+                    'Failed to delete payment details. Please try again.';
+                toast.error(message);
+            },
+            onFinish: () => {
+                setDeletingPayment(false);
+            },
+        });
+    };
 
     const invoiceNumber = formatInvoiceNumber(invoice);
     const periodLabel = formatInvoicePeriod(invoice);
@@ -496,6 +535,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                     <TableHead className="px-4">Evidence</TableHead>
                                     <TableHead className="px-4 text-center">Status</TableHead>
                                     <TableHead className="px-4 text-right">Amount</TableHead>
+                                    <TableHead className="px-4 text-right">Action</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -560,6 +600,24 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                 payment.currency,
                                             )}
                                         </TableCell>
+                                        <TableCell className="px-4 text-right">
+                                            {payment.can_delete ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setPaymentToDelete(payment)}
+                                                    className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                    Delete
+                                                </Button>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">
+                                                    —
+                                                </span>
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -586,6 +644,55 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         onOpenChange={setPaymentDialogOpen}
                     />
                 )}
+
+                <Dialog
+                    open={paymentToDelete !== null}
+                    onOpenChange={(open) => {
+                        if (!open && !deletingPayment) {
+                            setPaymentToDelete(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Delete pending payment?</DialogTitle>
+                            <DialogDescription>
+                                {paymentToDelete ? (
+                                    <>
+                                        This will permanently delete the pending payment of{' '}
+                                        <span className="font-medium text-foreground tabular-nums">
+                                            {formatMinorAmount(
+                                                paymentToDelete.amount_minor,
+                                                paymentToDelete.currency,
+                                            )}
+                                        </span>{' '}
+                                        and remove its uploaded evidence image. To submit a
+                                        corrected payment, upload a new entry afterward.
+                                    </>
+                                ) : null}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setPaymentToDelete(null)}
+                                disabled={deletingPayment}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={handleDeletePayment}
+                                disabled={deletingPayment}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                {deletingPayment ? 'Deleting...' : 'Delete Payment'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );

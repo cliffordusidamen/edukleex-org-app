@@ -190,6 +190,7 @@ export type InvoicePayment = {
     reference: string | null;
     notes: string | null;
     status: string;
+    can_delete: boolean;
     evidence_url: string | null;
     evidence_original_name: string | null;
     recorded_at: string | null;

@@ -67,6 +67,11 @@ class BackOfficeService
         );
     }
 
+    public function deleteInvoicePayment(int $chargeId, int $paymentId): Array | null
+    {
+        return $this->makeRequest('DELETE', "/invoices/$chargeId/payments/$paymentId");
+    }
+
     private function makeGetRequest(string $path): Array | null
     {
         return $this->makeRequest('GET', $path);
