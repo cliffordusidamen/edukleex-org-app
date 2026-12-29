@@ -5,7 +5,6 @@ import {
     Ban,
     CalendarDays,
     ExternalLink,
-    ImageIcon,
     Landmark,
     Printer,
     Trash2,
@@ -577,18 +576,16 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                         </TableCell>
                                         <TableCell className="px-4">
                                             {payment.evidence_url ? (
-                                                <a
-                                                    href={payment.evidence_url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex max-w-[200px] items-center gap-1.5 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                                                >
-                                                    <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-                                                    <span className="truncate">
-                                                        {payment.evidence_original_name ||
-                                                            'View Evidence'}
-                                                    </span>
-                                                </a>
+                                                <Button variant="outline" size="sm" asChild>
+                                                    <a
+                                                        href={payment.evidence_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                    >
+                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                        View File
+                                                    </a>
+                                                </Button>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">
                                                     —
