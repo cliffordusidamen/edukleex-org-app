@@ -231,10 +231,10 @@ class InvoiceController extends Controller
             abort(404);
         }
 
-        if (! $payment->isPending()) {
+        if (! $payment->canBeDeleted()) {
             return redirect()
                 ->route('invoices.show', $invoice)
-                ->withErrors(['message' => 'Only pending payments can be deleted.']);
+                ->withErrors(['message' => 'Confirmed payments cannot be deleted.']);
         }
 
         $resp = $this->backOfficeService->deleteInvoicePayment($invoice->id, $payment->id);
@@ -462,7 +462,7 @@ class InvoiceController extends Controller
                     'reference' => $payment->reference,
                     'notes' => $payment->notes,
                     'status' => strtolower((string) $payment->status),
-                    'can_delete' => $payment->isPending(),
+                    'can_delete' => $payment->canBeDeleted(),
                     'evidence_url' => $payment->evidence_url,
                     'evidence_original_name' => $payment->evidence_original_name,
                     'recorded_at' => $payment->recorded_at?->toIso8601String(),

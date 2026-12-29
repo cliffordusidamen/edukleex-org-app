@@ -56,6 +56,10 @@ function PaymentStatusBadge({ status }: { status: string }) {
         return <Badge variant="danger">Rejected</Badge>;
     }
 
+    if (normalized === 'failed') {
+        return <Badge variant="danger">Failed</Badge>;
+    }
+
     if (normalized === 'pending') {
         return <Badge variant="warning">Pending Review</Badge>;
     }
@@ -655,11 +659,12 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                 >
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Delete pending payment?</DialogTitle>
+                            <DialogTitle>Delete payment?</DialogTitle>
                             <DialogDescription>
                                 {paymentToDelete ? (
                                     <>
-                                        This will permanently delete the pending payment of{' '}
+                                        This will permanently delete this{' '}
+                                        {paymentToDelete.status.toLowerCase()} payment of{' '}
                                         <span className="font-medium text-foreground tabular-nums">
                                             {formatMinorAmount(
                                                 paymentToDelete.amount_minor,

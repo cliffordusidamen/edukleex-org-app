@@ -587,6 +587,28 @@ test('show loads payments and payment summary for an issued invoice', function (
         'recorded_at' => now()->subHour(),
     ]);
 
+    Payment::create([
+        'billing_period_id' => $this->period->id,
+        'charge_id' => $invoice->id,
+        'amount_minor' => 25000,
+        'currency' => 'NGN',
+        'method' => 'bank_transfer',
+        'reference' => 'TXN-REJ-3',
+        'status' => 'rejected',
+        'recorded_at' => now()->subDays(2),
+    ]);
+
+    Payment::create([
+        'billing_period_id' => $this->period->id,
+        'charge_id' => $invoice->id,
+        'amount_minor' => 15000,
+        'currency' => 'NGN',
+        'method' => 'card',
+        'reference' => 'TXN-FAIL-4',
+        'status' => 'failed',
+        'recorded_at' => now()->subMinutes(30),
+    ]);
+
     $this->withoutMiddleware(DomainCheckMiddleware::class)
         ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
         ->actingAs($this->user)
@@ -597,14 +619,20 @@ test('show loads payments and payment summary for an issued invoice', function (
             ->where('invoice.payment_summary.confirmed_minor', 100000)
             ->where('invoice.payment_summary.pending_minor', 50000)
             ->where('invoice.payment_summary.remaining_minor', 92000)
-            ->has('invoice.payments', 2)
-            ->where('invoice.payments.0.reference', 'TXN-PEND-2')
-            ->where('invoice.payments.0.status', 'pending')
+            ->has('invoice.payments', 4)
+            ->where('invoice.payments.0.reference', 'TXN-FAIL-4')
+            ->where('invoice.payments.0.status', 'failed')
             ->where('invoice.payments.0.can_delete', true)
-            ->where('invoice.payments.0.evidence_original_name', 'pending.jpg')
-            ->where('invoice.payments.1.reference', 'TXN-CONF-1')
-            ->where('invoice.payments.1.status', 'confirmed')
-            ->where('invoice.payments.1.can_delete', false)
+            ->where('invoice.payments.1.reference', 'TXN-PEND-2')
+            ->where('invoice.payments.1.status', 'pending')
+            ->where('invoice.payments.1.can_delete', true)
+            ->where('invoice.payments.1.evidence_original_name', 'pending.jpg')
+            ->where('invoice.payments.2.reference', 'TXN-REJ-3')
+            ->where('invoice.payments.2.status', 'rejected')
+            ->where('invoice.payments.2.can_delete', true)
+            ->where('invoice.payments.3.reference', 'TXN-CONF-1')
+            ->where('invoice.payments.3.status', 'confirmed')
+            ->where('invoice.payments.3.can_delete', false)
         );
 });
 
@@ -832,7 +860,52 @@ test('destroyPayment deletes pending payment via back office API', function () {
     });
 });
 
-test('destroyPayment blocks confirmed, rejected, mismatched, draft, and other org payments', function () {
+test('destroyPayment deletes rejected and failed payments via back office API', function (string $status) {
+    Http::fake([
+        '*/api/org-app/invoices/*/payments/*' => Http::response([
+            'message' => 'Payment details deleted successfully.',
+            'data' => [
+                'id' => 1,
+                'charge_id' => 1,
+                'status' => 'deleted',
+            ],
+        ], 200),
+    ]);
+
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => "INV-2026-{$status}",
+        'issued_at' => now()->subDay(),
+    ]);
+
+    $payment = Payment::create([
+        'billing_period_id' => $this->period->id,
+        'charge_id' => $invoice->id,
+        'amount_minor' => 25000,
+        'currency' => 'NGN',
+        'method' => 'bank_transfer',
+        'status' => $status,
+        'recorded_at' => now(),
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->delete(route('invoices.payments.destroy', [$invoice, $payment]))
+        ->assertRedirect(route('invoices.show', $invoice))
+        ->assertSessionHas('success', 'Payment details deleted successfully.');
+
+    Http::assertSent(function (HttpClientRequest $request) use ($invoice, $payment) {
+        return $request->method() === 'DELETE'
+            && str_contains($request->url(), "/api/org-app/invoices/{$invoice->id}/payments/{$payment->id}");
+    });
+})->with(['rejected', 'failed']);
+
+test('destroyPayment blocks confirmed, mismatched, draft, and other org payments', function () {
     Http::fake();
 
     $invoice = Charge::create([
@@ -874,15 +947,6 @@ test('destroyPayment blocks confirmed, rejected, mismatched, draft, and other or
         'status' => 'confirmed',
     ]);
 
-    $rejected = Payment::create([
-        'billing_period_id' => $this->period->id,
-        'charge_id' => $invoice->id,
-        'amount_minor' => 25000,
-        'currency' => 'NGN',
-        'method' => 'bank_transfer',
-        'status' => 'rejected',
-    ]);
-
     $mismatched = Payment::create([
         'billing_period_id' => $this->secondPeriod->id,
         'charge_id' => $otherInvoice->id,
@@ -907,11 +971,7 @@ test('destroyPayment blocks confirmed, rejected, mismatched, draft, and other or
 
     $request->delete(route('invoices.payments.destroy', [$invoice, $confirmed]))
         ->assertRedirect(route('invoices.show', $invoice))
-        ->assertSessionHasErrors(['message']);
-
-    $request->delete(route('invoices.payments.destroy', [$invoice, $rejected]))
-        ->assertRedirect(route('invoices.show', $invoice))
-        ->assertSessionHasErrors(['message']);
+        ->assertSessionHasErrors(['message' => 'Confirmed payments cannot be deleted.']);
 
     $request->delete(route('invoices.payments.destroy', [$invoice, $mismatched]))
         ->assertNotFound();

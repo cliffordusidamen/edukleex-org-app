@@ -13,6 +13,8 @@ class Payment extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
+    public const STATUS_FAILED = 'failed';
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -37,6 +39,11 @@ class Payment extends Model
     public function isPending(): bool
     {
         return strtolower((string) $this->status) === self::STATUS_PENDING;
+    }
+
+    public function canBeDeleted(): bool
+    {
+        return strtolower((string) $this->status) !== self::STATUS_CONFIRMED;
     }
 
     public function getEvidenceUrlAttribute(): ?string
