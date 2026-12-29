@@ -58,6 +58,15 @@ class BackOfficeService
         return $this->makePostRequest("/users/store", $data);
     }
 
+    public function storeInvoicePayment(int $chargeId, array $data, UploadedFile $evidence): Array | null
+    {
+        return $this->makePostRequest(
+            "/invoices/$chargeId/payments",
+            $data,
+            ['evidence' => $evidence],
+        );
+    }
+
     private function makeGetRequest(string $path): Array | null
     {
         return $this->makeRequest('GET', $path);
@@ -109,7 +118,11 @@ class BackOfficeService
                 $request = $request->asMultipart();
 
                 foreach ($files as $name => $file) {
-                    $request = $request->attach($name, fopen($file->getRealPath(), 'r'));
+                    $request = $request->attach(
+                        $name,
+                        fopen($file->getRealPath(), 'r'),
+                        $file->getClientOriginalName(),
+                    );
                 }
             } elseif ($type === 'post') {
                 $request = $request->asJson();

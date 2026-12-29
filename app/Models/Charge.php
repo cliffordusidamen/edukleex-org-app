@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Charge extends Model
 {
@@ -39,6 +40,18 @@ class Charge extends Model
     public function billingPeriod(): BelongsTo
     {
         return $this->belongsTo(BillingPeriod::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'charge_id');
+    }
+
+    public function canSubmitPaymentEvidence(): bool
+    {
+        return ! $this->isVoided()
+            && strtolower((string) $this->status) === self::STATUS_ISSUED
+            && $this->issued_at !== null;
     }
 
     public function scopeIssued(Builder $query): Builder

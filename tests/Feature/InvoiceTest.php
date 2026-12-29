@@ -3,10 +3,14 @@
 use App\Http\Middleware\DomainCheckMiddleware;
 use App\Models\BillingPeriod;
 use App\Models\Charge;
+use App\Models\Payment;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -108,6 +112,25 @@ beforeEach(function () {
         $table->timestamp('voided_at')->nullable();
         $table->unsignedBigInteger('voided_by')->nullable();
         $table->string('void_reason')->nullable();
+        $table->timestamps();
+    });
+
+    Schema::create('payments', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('billing_period_id')->constrained()->cascadeOnDelete();
+        $table->foreignId('charge_id')->nullable()->constrained('charges')->nullOnDelete();
+        $table->unsignedBigInteger('amount_minor');
+        $table->string('currency', 3);
+        $table->string('method');
+        $table->string('reference')->nullable();
+        $table->string('status')->default('pending');
+        $table->string('evidence_path')->nullable();
+        $table->string('evidence_original_name')->nullable();
+        $table->string('notes')->nullable();
+        $table->unsignedBigInteger('recorded_by')->nullable();
+        $table->timestamp('recorded_at')->nullable();
+        $table->unsignedBigInteger('confirmed_by')->nullable();
+        $table->timestamp('confirmed_at')->nullable();
         $table->timestamps();
     });
 
@@ -523,4 +546,239 @@ test('index renders cleanly when no issued invoices exist', function () {
             ->where('summary.total_count', 0)
             ->where('summary.totals_by_currency', [])
         );
+});
+
+test('show loads payments and payment summary for an issued invoice', function () {
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0100',
+        'issued_at' => now()->subDays(5),
+    ]);
+
+    Payment::create([
+        'billing_period_id' => $this->period->id,
+        'charge_id' => $invoice->id,
+        'amount_minor' => 100000,
+        'currency' => 'NGN',
+        'method' => 'bank_transfer',
+        'reference' => 'TXN-CONF-1',
+        'status' => 'confirmed',
+        'evidence_path' => 'payment-evidence/1/confirmed.png',
+        'evidence_original_name' => 'confirmed.png',
+        'recorded_at' => now()->subDays(3),
+        'confirmed_at' => now()->subDays(2),
+    ]);
+
+    Payment::create([
+        'billing_period_id' => $this->period->id,
+        'charge_id' => $invoice->id,
+        'amount_minor' => 50000,
+        'currency' => 'NGN',
+        'method' => 'bank_transfer',
+        'reference' => 'TXN-PEND-2',
+        'notes' => 'Second partial transfer',
+        'status' => 'pending',
+        'evidence_path' => 'payment-evidence/1/pending.jpg',
+        'evidence_original_name' => 'pending.jpg',
+        'recorded_at' => now()->subHour(),
+    ]);
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->get(route('invoices.show', $invoice))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invoice.can_submit_payment', true)
+            ->where('invoice.payment_summary.confirmed_minor', 100000)
+            ->where('invoice.payment_summary.pending_minor', 50000)
+            ->where('invoice.payment_summary.remaining_minor', 92000)
+            ->has('invoice.payments', 2)
+            ->where('invoice.payments.0.reference', 'TXN-PEND-2')
+            ->where('invoice.payments.0.status', 'pending')
+            ->where('invoice.payments.0.evidence_original_name', 'pending.jpg')
+            ->where('invoice.payments.1.reference', 'TXN-CONF-1')
+            ->where('invoice.payments.1.status', 'confirmed')
+        );
+});
+
+test('storePayment submits multipart payment evidence to back office and converts amount to minor units', function () {
+    Http::fake([
+        '*/api/org-app/invoices/*/payments' => Http::response([
+            'message' => 'Payment evidence recorded. It will be reviewed and confirmed by the back office.',
+            'data' => [
+                'id' => 12,
+                'charge_id' => 1,
+                'amount_minor' => 1999,
+                'currency' => 'NGN',
+                'method' => 'bank_transfer',
+                'reference' => 'TXN-ORG-1',
+                'status' => 'pending',
+            ],
+        ], 201),
+    ]);
+
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0101',
+        'issued_at' => now()->subDay(),
+    ]);
+
+    $file = UploadedFile::fake()->image('transfer-receipt.jpg');
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->post(route('invoices.payments.store', $invoice), [
+            'amount' => '19.99',
+            'method' => 'bank_transfer',
+            'reference' => 'TXN-ORG-1',
+            'notes' => 'Paid from executive app',
+            'evidence' => $file,
+        ])
+        ->assertRedirect(route('invoices.show', $invoice))
+        ->assertSessionHas('success', 'Payment evidence recorded. It will be reviewed and confirmed by the back office.');
+
+    Http::assertSent(function (HttpClientRequest $request) use ($invoice) {
+        $body = $request->body();
+
+        return str_contains($request->url(), "/api/org-app/invoices/{$invoice->id}/payments")
+            && $request->hasHeader('x-website')
+            && str_contains($body, 'name="amount_minor"')
+            && str_contains($body, '1999')
+            && str_contains($body, 'name="method"')
+            && str_contains($body, 'bank_transfer')
+            && str_contains($body, 'name="reference"')
+            && str_contains($body, 'TXN-ORG-1')
+            && str_contains($body, 'name="notes"')
+            && str_contains($body, 'Paid from executive app')
+            && str_contains($body, 'filename="transfer-receipt.jpg"');
+    });
+});
+
+test('storePayment validates fields and blocks invalid uploads', function () {
+    Http::fake();
+
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0102',
+        'issued_at' => now()->subDay(),
+    ]);
+
+    $pdf = UploadedFile::fake()->create('receipt.pdf', 100, 'application/pdf');
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->from(route('invoices.show', $invoice))
+        ->post(route('invoices.payments.store', $invoice), [
+            'amount' => '0',
+            'evidence' => $pdf,
+        ])
+        ->assertRedirect(route('invoices.show', $invoice))
+        ->assertSessionHasErrors(['amount', 'evidence']);
+
+    Http::assertNothingSent();
+});
+
+test('storePayment surfaces back office validation errors and maps amount_minor to amount', function () {
+    Http::fake([
+        '*/api/org-app/invoices/*/payments' => Http::response([
+            'message' => 'The given data was invalid.',
+            'errors' => [
+                'amount_minor' => ['The amount minor field must be at least 1.'],
+            ],
+        ], 422),
+    ]);
+
+    $invoice = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-2026-0103',
+        'issued_at' => now()->subDay(),
+    ]);
+
+    $file = UploadedFile::fake()->image('receipt.png');
+
+    $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user)
+        ->post(route('invoices.payments.store', $invoice), [
+            'amount' => '50.00',
+            'evidence' => $file,
+        ])
+        ->assertRedirect(route('invoices.show', $invoice))
+        ->assertSessionHasErrors(['amount' => 'The amount minor field must be at least 1.']);
+});
+
+test('storePayment rejects voided, draft, and other organisation invoices', function () {
+    Http::fake();
+
+    $voided = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'void',
+        'invoice_number' => 'INV-2026-0104',
+        'issued_at' => now()->subDays(2),
+        'voided_at' => now()->subDay(),
+    ]);
+
+    $draft = Charge::create([
+        'billing_period_id' => $this->period->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'draft',
+    ]);
+
+    $otherOrgInvoice = Charge::create([
+        'billing_period_id' => $this->otherOrgPeriod->id,
+        'kind' => 'initial',
+        'amount_minor' => 192000,
+        'currency' => 'NGN',
+        'status' => 'issued',
+        'invoice_number' => 'INV-OTHER-0105',
+        'issued_at' => now()->subDay(),
+    ]);
+
+    $file = UploadedFile::fake()->image('receipt.png');
+    $request = $this->withoutMiddleware(DomainCheckMiddleware::class)
+        ->withSession(['__saas.organisation' => ['id' => 1, 'name' => 'Acme Education']])
+        ->actingAs($this->user);
+
+    $request->post(route('invoices.payments.store', $voided), [
+        'amount' => '100.00',
+        'evidence' => $file,
+    ])
+        ->assertRedirect(route('invoices.show', $voided))
+        ->assertSessionHasErrors(['message']);
+
+    $request->post(route('invoices.payments.store', $draft), [
+        'amount' => '100.00',
+        'evidence' => $file,
+    ])->assertNotFound();
+
+    $request->post(route('invoices.payments.store', $otherOrgInvoice), [
+        'amount' => '100.00',
+        'evidence' => $file,
+    ])->assertNotFound();
+
+    Http::assertNothingSent();
 });

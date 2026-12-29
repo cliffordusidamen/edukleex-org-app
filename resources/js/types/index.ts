@@ -182,6 +182,26 @@ export type InvoiceCalculationSnapshot = {
     payment_instructions: string | null;
 };
 
+export type InvoicePayment = {
+    id: number;
+    amount_minor: number;
+    currency: string;
+    method: string;
+    reference: string | null;
+    notes: string | null;
+    status: string;
+    evidence_url: string | null;
+    evidence_original_name: string | null;
+    recorded_at: string | null;
+    confirmed_at: string | null;
+};
+
+export type InvoicePaymentSummary = {
+    confirmed_minor: number;
+    pending_minor: number;
+    remaining_minor: number;
+};
+
 export type Invoice = {
     id: number;
     invoice_number: string | null;
@@ -221,6 +241,9 @@ export type Invoice = {
         term_name: string | null;
     };
     calculation_snapshot?: InvoiceCalculationSnapshot | null;
+    can_submit_payment?: boolean;
+    payment_summary?: InvoicePaymentSummary;
+    payments?: InvoicePayment[];
 };
 
 export type InvoiceSummary = {

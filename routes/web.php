@@ -41,6 +41,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{invoice}', [InvoiceController::class, 'show'])
             ->whereNumber('invoice')
             ->name('show');
+
+        Route::post('/{invoice}/payments', [InvoiceController::class, 'storePayment'])
+            ->whereNumber('invoice')
+            ->name('payments.store');
     });
 });
 
