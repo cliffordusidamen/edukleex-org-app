@@ -31,6 +31,8 @@ class OrganisationUserController extends Controller
 
             if (isset($resp['errors'])) {
                 flashDanger('Failed to update user status. Please try again.');
+
+                return redirect()->route('users.index');
             }
 
             flashSuccess('User ' . ($request->input('is_active') ? 'activated' : 'deactivated') . ' successfully.');

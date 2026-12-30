@@ -17,7 +17,33 @@ class BackOfficeService
         $this->baseUrlPath = (!app()->environment('production') ? 'http://' : 'https://')
             .str_replace(['http://', 'https://'], '', $this->baseUrlPath);
 
-        $this->host = !app()->environment('production') ? env('DEV_DOMAIN', request()->getHost()) : request()->getHost();
+        $this->host = $this->resolveHost();
+    }
+
+    /**
+     * Resolve the host that identifies the organisation to the back office.
+     * On the central domain the request host is not an organisation host, so
+     * use the organisation stored in the session after login.
+     */
+    private function resolveHost(): string
+    {
+        $devDomain = ! app()->environment('production') ? env('DEV_DOMAIN') : null;
+
+        if (is_string($devDomain) && trim($devDomain) !== '') {
+            return $devDomain;
+        }
+
+        $organisation = session('__saas.organisation');
+
+        if (is_array($organisation)) {
+            $organisationHost = $organisation['default_subdomain'] ?? $organisation['custom_domain'] ?? null;
+
+            if (is_string($organisationHost) && trim($organisationHost) !== '') {
+                return $organisationHost;
+            }
+        }
+
+        return request()->getHost();
     }
 
     public function getOrganisationData(string $domain): Array | null
@@ -148,7 +174,22 @@ class BackOfficeService
             $response = $request->$type($this->baseUrlPath . $path, $data);
 
             if ($response->failed()) {
-                return json_decode($response->body(), true);
+                $body = json_decode($response->body(), true);
+
+                if (! is_array($body)) {
+                    $body = [];
+                }
+
+                // Callers check for `errors`. Add it when the back office
+                // returns another error shape (for example `error` or
+                // `message`), so a failed request is never shown as success.
+                if (! isset($body['errors'])) {
+                    $body['errors'] = [
+                        'message' => $body['error'] ?? $body['message'] ?? 'The back office request failed. Error code: '.$response->status(),
+                    ];
+                }
+
+                return $body;
             }
 
             return $response->json();
