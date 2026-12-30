@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class OrganisationUserController extends Controller
@@ -26,8 +27,12 @@ class OrganisationUserController extends Controller
         
         $this->_checkUserOrganisation($user);
 
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
         try {
-            $resp = $this->backOfficeService->updateUserStatus($user->id, $request->input('is_active'));
+            $resp = $this->backOfficeService->updateUserStatus($user->id, $validated['is_active']);
 
             if (isset($resp['errors'])) {
                 flashDanger('Failed to update user status. Please try again.');
@@ -35,7 +40,7 @@ class OrganisationUserController extends Controller
                 return redirect()->route('users.index');
             }
 
-            flashSuccess('User ' . ($request->input('is_active') ? 'activated' : 'deactivated') . ' successfully.');
+            flashSuccess('User ' . ($validated['is_active'] ? 'activated' : 'deactivated') . ' successfully.');
             
         } catch (\Exception $e) {
             flashDanger('Failed to update user status. Please try again.');
@@ -47,9 +52,30 @@ class OrganisationUserController extends Controller
 
     public function store(Request $request, User $user)
     {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'min:3', 'max:255'],
+            'last_name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('organisation_users', 'email')
+                    ->where('organisation_id', organisation('id')),
+            ],
+            'password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'max:100',
+                Rule::requiredIf(fn () => ! $request->boolean('auto_generate_password')),
+            ],
+            'auto_generate_password' => ['sometimes', 'boolean'],
+        ]);
+
+        $validated['auto_generate_password'] = $request->boolean('auto_generate_password');
 
         try {
-            $resp = $this->backOfficeService->createUser($request->input());
+            $resp = $this->backOfficeService->createUser($validated);
                 
             if (isset($resp['errors'])) {
                 flashDanger('Failed to add user. Please try again.');

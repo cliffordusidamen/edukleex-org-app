@@ -214,15 +214,40 @@ class SchoolController extends Controller
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function schoolRules(bool $creating): array
+    {
+        $rules = [
+            'name' => ['required', 'string', 'min:3', 'max:100'],
+            'slogan' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'country_id' => ['required', 'integer', 'exists:countries,id'],
+            'custom_domain' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'primary_color' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'foreground_color' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'has_multiple_programmes' => ['sometimes', 'boolean'],
+            'logo' => ['sometimes', 'nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,wmp'],
+        ];
+
+        if ($creating) {
+            $rules['default_subdomain'] = ['required', 'string', 'max:25'];
+        }
+
+        return $rules;
+    }
+
     public function store(Request $request)
     {
+        $validated = $request->validate($this->schoolRules(true));
+
         try {
-            /** @var UploadedFile */
-            $logo = $request->logo;
+            /** @var ?UploadedFile */
+            $logo = $request->file('logo');
 
             $resp = $this->backOfficeService->createSchool(
-                $request->except(['logo']),
-                $logo ?? null
+                collect($validated)->except('logo')->all(),
+                $logo
             );
 
             if (isset($resp['errors'])) {
@@ -248,13 +273,15 @@ class SchoolController extends Controller
             abort(404);
         }
 
+        $validated = $request->validate($this->schoolRules(false));
+
         try {
             /** @var ?UploadedFile */
-            $logo = $request->logo;
+            $logo = $request->file('logo');
 
             $resp = $this->backOfficeService->updateSchool(
                 $school->id,
-                $request->except('logo'),
+                collect($validated)->except('logo')->all(),
                 $logo
             );
 
