@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OrganisationUserController;
 use App\Http\Controllers\SchoolController;
@@ -15,7 +16,7 @@ Route::get('auth/handoff', \App\Http\Controllers\Auth\HandoffController::class)
     ->name('auth.handoff');
 
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('schools', [SchoolController::class, 'index'])
         ->name('schools.index');
