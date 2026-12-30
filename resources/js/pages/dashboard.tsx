@@ -1,5 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { Building2, CalendarClock, ShieldCheck } from 'lucide-react';
+import type { ComponentType } from 'react';
+import {
+    Building2,
+    CalendarClock,
+    ShieldCheck,
+    GraduationCap,
+} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
 
@@ -9,25 +15,40 @@ type SchoolsStats = {
     without_current_session: number;
 };
 
-export default function Dashboard({ schoolsStats }: { schoolsStats: SchoolsStats }) {
-    const cards = [
+type StudentsStats = {
+    active: number;
+};
+
+type StatItem = {
+    label: string;
+    value: number;
+    icon: ComponentType<{ className?: string }>;
+    accent: string;
+};
+
+export default function Dashboard({
+    schoolsStats,
+    studentsStats,
+}: {
+    schoolsStats: SchoolsStats;
+    studentsStats: StudentsStats;
+}) {
+    const groups: { title: string; icon: ComponentType<{ className?: string }>; items: StatItem[] }[] = [
         {
-            label: 'Total schools',
-            value: schoolsStats.total,
+            title: 'Schools',
             icon: Building2,
-            accent: 'text-blue-600',
+            items: [
+                { label: 'Total', value: schoolsStats.total, icon: Building2, accent: 'text-blue-600' },
+                { label: 'No session/term', value: schoolsStats.without_current_session, icon: CalendarClock, accent: 'text-amber-600' },
+                { label: 'Active subscription', value: schoolsStats.with_active_subscription, icon: ShieldCheck, accent: 'text-emerald-600' },
+            ],
         },
         {
-            label: 'Schools without current session/term',
-            value: schoolsStats.without_current_session,
-            icon: CalendarClock,
-            accent: 'text-amber-600',
-        },
-        {
-            label: 'Schools with active subscription',
-            value: schoolsStats.with_active_subscription,
-            icon: ShieldCheck,
-            accent: 'text-emerald-600',
+            title: 'Students',
+            icon: GraduationCap,
+            items: [
+                { label: 'Active', value: studentsStats.active, icon: GraduationCap, accent: 'text-indigo-600' },
+            ],
         },
     ];
 
@@ -38,22 +59,41 @@ export default function Dashboard({ schoolsStats }: { schoolsStats: SchoolsStats
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
                     <p className="text-sm text-muted-foreground">
-                        Overview of your organisation's schools.
+                        Overview of your organisation.
                     </p>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
-                    {cards.map((card) => {
-                        const Icon = card.icon;
+                    {groups.map((group) => {
+                        const GroupIcon = group.icon;
                         return (
-                            <Card key={card.label}>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                                        {card.label}
-                                    </CardTitle>
-                                    <Icon className={`h-5 w-5 ${card.accent}`} />
+                            <Card
+                                key={group.title}
+                                className="overflow-hidden border-0 bg-gradient-to-br from-card to-muted/30 shadow-md"
+                            >
+                                <CardHeader className="flex flex-row items-center gap-3 pb-2">
+                                    <div className="rounded-lg bg-primary/10 p-2">
+                                        <GroupIcon className="h-5 w-5 text-primary" />
+                                    </div>
+                                    <CardTitle className="text-base font-semibold">{group.title}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-3xl font-bold">{card.value}</div>
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                        {group.items.map((item) => {
+                                            const Icon = item.icon;
+                                            return (
+                                                <div
+                                                    key={item.label}
+                                                    className="rounded-lg bg-background/60 p-3 backdrop-blur"
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <Icon className={`h-4 w-4 ${item.accent}`} />
+                                                        <span className="text-xs text-muted-foreground">{item.label}</span>
+                                                    </div>
+                                                    <div className="mt-1 text-2xl font-bold">{item.value}</div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </CardContent>
                             </Card>
                         );

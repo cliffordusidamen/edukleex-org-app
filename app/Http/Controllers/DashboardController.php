@@ -23,8 +23,13 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
+        $studentsStats = [
+            'active' => (int) School::query()->sum('current_enrolment_count'),
+        ];
+
         return Inertia::render('dashboard', [
             'schoolsStats' => $schoolsStats,
+            'studentsStats' => $studentsStats,
         ]);
     }
 }
