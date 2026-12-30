@@ -5,6 +5,8 @@ import {
     CalendarClock,
     ShieldCheck,
     GraduationCap,
+    FileText,
+    AlertCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
@@ -19,6 +21,11 @@ type StudentsStats = {
     active: number;
 };
 
+type InvoicesStats = {
+    not_fully_paid: number;
+    overdue: number;
+};
+
 type StatItem = {
     label: string;
     value: number;
@@ -29,9 +36,11 @@ type StatItem = {
 export default function Dashboard({
     schoolsStats,
     studentsStats,
+    invoicesStats,
 }: {
     schoolsStats: SchoolsStats;
     studentsStats: StudentsStats;
+    invoicesStats: InvoicesStats;
 }) {
     const groups: { title: string; icon: ComponentType<{ className?: string }>; items: StatItem[] }[] = [
         {
@@ -48,6 +57,14 @@ export default function Dashboard({
             icon: GraduationCap,
             items: [
                 { label: 'Active', value: studentsStats.active, icon: GraduationCap, accent: 'text-indigo-600' },
+            ],
+        },
+        {
+            title: 'Invoices',
+            icon: FileText,
+            items: [
+                { label: 'Not fully paid', value: invoicesStats.not_fully_paid, icon: FileText, accent: 'text-blue-600' },
+                { label: 'Overdue', value: invoicesStats.overdue, icon: AlertCircle, accent: 'text-rose-600' },
             ],
         },
     ];
