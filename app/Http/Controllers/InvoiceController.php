@@ -173,38 +173,11 @@ class InvoiceController extends Controller
         );
 
         if (! is_array($resp) || isset($resp['errors']) || ! isset($resp['data'])) {
-            $errors = is_array($resp) ? ($resp['errors'] ?? null) : null;
-
-            if (is_string($errors)) {
-                $errors = ['message' => $errors];
-            }
-
-            if (! is_array($errors) || $errors === []) {
-                $message = is_array($resp) && isset($resp['message']) && is_string($resp['message'])
-                    ? $resp['message']
-                    : 'Failed to submit payment evidence. Please try again.';
-                $errors = ['message' => $message];
-            } else {
-                $errors = collect($errors)->mapWithKeys(function ($value, $key) {
-                    if (is_array($value)) {
-                        $value = implode(' ', array_map(fn ($v) => is_string($v) ? $v : json_encode($v), $value));
-                    } elseif (! is_string($value)) {
-                        $value = json_encode($value);
-                    }
-
-                    if ($key === 'amount_minor') {
-                        $key = 'amount';
-                    } elseif (is_int($key)) {
-                        $key = 'message';
-                    }
-
-                    return [$key => $value];
-                })->all();
-
-                if (empty($errors['message'])) {
-                    $errors['message'] = implode(' ', array_values($errors));
-                }
-            }
+            $errors = backOfficeErrors(
+                $resp,
+                'Failed to submit payment evidence. Please try again.',
+                ['amount_minor' => 'amount'],
+            );
 
             return redirect()
                 ->route('invoices.show', $invoice)
@@ -240,36 +213,7 @@ class InvoiceController extends Controller
         $resp = $this->backOfficeService->deleteInvoicePayment($invoice->id, $payment->id);
 
         if (! is_array($resp) || isset($resp['errors']) || ! isset($resp['data'])) {
-            $errors = is_array($resp) ? ($resp['errors'] ?? null) : null;
-
-            if (is_string($errors)) {
-                $errors = ['message' => $errors];
-            }
-
-            if (! is_array($errors) || $errors === []) {
-                $message = is_array($resp) && isset($resp['message']) && is_string($resp['message'])
-                    ? $resp['message']
-                    : 'Failed to delete payment details. Please try again.';
-                $errors = ['message' => $message];
-            } else {
-                $errors = collect($errors)->mapWithKeys(function ($value, $key) {
-                    if (is_array($value)) {
-                        $value = implode(' ', array_map(fn ($v) => is_string($v) ? $v : json_encode($v), $value));
-                    } elseif (! is_string($value)) {
-                        $value = json_encode($value);
-                    }
-
-                    if (is_int($key)) {
-                        $key = 'message';
-                    }
-
-                    return [$key => $value];
-                })->all();
-
-                if (empty($errors['message'])) {
-                    $errors['message'] = implode(' ', array_values($errors));
-                }
-            }
+            $errors = backOfficeErrors($resp, 'Failed to delete payment details. Please try again.');
 
             return redirect()
                 ->route('invoices.show', $invoice)

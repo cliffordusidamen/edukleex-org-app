@@ -140,6 +140,66 @@ if (!function_exists('flashInfo')) {
     }
 }
 
+if (!function_exists('backOfficeErrors')) {
+    /**
+     * Flatten a failed back-office response into a flat [field => message] array.
+     *
+     * Every value becomes a string. A `message` key is always present so the
+     * frontend can show the error directly.
+     *
+     * @param mixed                $resp     Response from the back-office service.
+     * @param string               $fallback Message to use when the response has no error text.
+     * @param array<string, string> $keyMap  Rename error keys (for example ['amount_minor' => 'amount']).
+     *
+     * @return array<string, string>
+     */
+    function backOfficeErrors($resp, string $fallback, array $keyMap = []): array
+    {
+        $errors = is_array($resp) ? ($resp['errors'] ?? null) : null;
+
+        if (is_string($errors)) {
+            $errors = ['message' => $errors];
+        }
+
+        if (!is_array($errors) || $errors === []) {
+            $message = is_array($resp) ? ($resp['message'] ?? $resp['error'] ?? null) : null;
+
+            if (!is_string($message) || trim($message) === '') {
+                $message = $fallback;
+            }
+
+            $errors = ['message' => $message];
+        } else {
+            $errors = collect($errors)->mapWithKeys(function ($value, $key) use ($keyMap) {
+                if (is_array($value)) {
+                    $value = implode(' ', array_map(fn ($v) => is_string($v) ? $v : json_encode($v), $value));
+                } elseif (!is_string($value)) {
+                    $value = json_encode($value);
+                }
+
+                // Numeric keys carry the actual error but have no field name.
+                if (is_int($key)) {
+                    $key = 'message';
+                } elseif (isset($keyMap[$key])) {
+                    $key = $keyMap[$key];
+                }
+
+                return [$key => $value];
+            })->all();
+
+            if (empty($errors['message'])) {
+                $errors['message'] = implode(' ', array_values($errors));
+            }
+        }
+
+        if (is_array($resp) && isset($resp['status']) && is_scalar($resp['status'])) {
+            $errors['message'] .= ' (status: ' . $resp['status'] . ')';
+        }
+
+        return $errors;
+    }
+}
+
 if (!function_exists('isProduction')) {
     function isProduction()
     {
