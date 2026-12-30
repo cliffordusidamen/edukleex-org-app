@@ -35,6 +35,9 @@ export type Organisation = {
     website?: string;
     logo?: string;
     logo_url?: string;
+    primary_color?: string | null;
+    foreground_color?: string | null;
+    login_background_url?: string | null;
     description?: string;
     schools_count?: number;
     users_count?: number;

@@ -5,6 +5,7 @@ use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     config(['app.central_domain' => 'app.test']);
@@ -36,6 +37,49 @@ beforeEach(function () {
         'created_at' => now(),
         'updated_at' => now(),
     ]);
+});
+
+test('custom domain login page shows the organisation branding', function () {
+    Http::fake([
+        '*/api/org-app/org-info*' => Http::response([
+            'id' => 7,
+            'name' => 'Ministry of Education',
+            'custom_domain' => 'www.portal.ministry.test',
+            'logo_url' => 'http://localhost:8000/storage/logos/logo.png',
+            'primary_color' => '#123456',
+            'foreground_color' => '#ffffff',
+        ]),
+    ]);
+
+    $response = $this->get('http://portal.ministry.test/login');
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('is_custom_domain', true)
+        ->where('organisation.name', 'Ministry of Education')
+        ->where('organisation.logo_url', 'http://localhost:8000/storage/logos/logo.png')
+        ->where('organisation.primary_color', '#123456')
+        ->where('organisation.foreground_color', '#ffffff'));
+});
+
+test('default subdomain and central login pages are not branded', function () {
+    Http::fake([
+        '*/api/org-app/org-info*' => Http::response([
+            'id' => 7,
+            'name' => 'Joy Land Schools',
+            'default_subdomain' => 'joyland.educlix.test',
+            'custom_domain' => 'www.portal.ministry.test',
+        ]),
+    ]);
+
+    $this->get('http://joyland.educlix.test/login')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('is_custom_domain', false));
+
+    $this->get('http://app.test/login')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('is_custom_domain', false));
 });
 
 test('small organisation logs in on the central domain and stays there', function () {

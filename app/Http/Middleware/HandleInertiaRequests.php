@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'organisation' => organisationOrNull(),
+            'is_custom_domain' => isCustomDomainHost($request->getHost()),
             'app_domain' => config('app.domain'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

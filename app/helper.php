@@ -62,6 +62,36 @@ if (! function_exists('isCentralHost')) {
     }
 }
 
+if (! function_exists('isCustomDomainHost')) {
+    /**
+     * True when the current host is an organisation's own custom domain.
+     * Central and default subdomain hosts return false.
+     */
+    function isCustomDomainHost(?string $host = null): bool
+    {
+        $host = strtolower(trim($host ?? request()->getHost()));
+        $host = (string) (parse_url(str_contains($host, '://') ? $host : 'http://'.$host, PHP_URL_HOST) ?: $host);
+        $host = preg_replace('/^www\./', '', $host);
+
+        if ($host === '' || isCentralHost($host)) {
+            return false;
+        }
+
+        $domain = organisationOrNull('custom_domain');
+
+        if (! is_string($domain) || trim($domain) === '') {
+            return false;
+        }
+
+        $domain = strtolower(trim($domain));
+        $domain = preg_replace('#^https?://#', '', $domain);
+        $domain = explode('/', $domain)[0];
+        $domain = preg_replace('/^www\./', '', trim($domain));
+
+        return $domain !== '' && $host === $domain;
+    }
+}
+
 if (!function_exists('flashMessage')) {
     /**
      * Set a flash message of a given type.
