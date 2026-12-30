@@ -232,9 +232,11 @@ class SchoolController extends Controller
             }
             
         } catch (\Exception $e) {
+            report($e);
+
             return redirect()
                 ->route('schools.index')
-                ->withErrors(['message' => 'Failed to create school. Please try again. Error: ' . $e->getMessage()]);
+                ->withErrors(['message' => 'Failed to create school. Please try again.']);
         }
 
         return redirect()->route('schools.index');
@@ -243,7 +245,7 @@ class SchoolController extends Controller
     public function update(Request $request, School $school)
     {
         if (empty($school->id) || $school->organisation_id != session('__saas.organisation.id')) {
-            throw new \Exception('School not found');
+            abort(404);
         }
 
         try {
@@ -263,9 +265,11 @@ class SchoolController extends Controller
             }
             
         } catch (\Exception $e) {
+            report($e);
+
             return redirect()
                 ->route('schools.index')
-                ->withErrors(['message' => 'Failed to update school. Please try again. Error: ' . $e->getMessage()]);
+                ->withErrors(['message' => 'Failed to update school. Please try again.']);
         }
 
         return redirect()->route('schools.index');
@@ -341,7 +345,7 @@ class SchoolController extends Controller
 
             return redirect()
                 ->route('schools.show.employees', ['school' => $school->id])
-                ->withErrors(['message' => 'Failed to create employee. Please try again. Error: ' . $e->getMessage()])
+                ->withErrors(['message' => 'Failed to create employee. Please try again.'])
                 ->withInput();
         }
 
