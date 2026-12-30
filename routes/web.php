@@ -5,7 +5,11 @@ use App\Http\Controllers\OrganisationUserController;
 use App\Http\Controllers\SchoolController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+})->name('home');
 
 Route::get('auth/handoff', \App\Http\Controllers\Auth\HandoffController::class)
     ->name('auth.handoff');
