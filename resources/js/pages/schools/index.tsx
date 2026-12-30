@@ -7,12 +7,13 @@ import { useState } from "react";
 import SchoolFormDialog from "./school-form-dialog";
 import { usePage } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
+import { Pagination } from "@/components/pagination";
 
 export default function OrganisationSchools({
     schools,
     countries,
 }: {
-    schools: School[]
+    schools: PaginationData<School>
     countries: { id: number, name: string }[],
 }) {
 
@@ -24,7 +25,7 @@ export default function OrganisationSchools({
         <>
             <Head title="Schools" />
 
-            {!schools.length && (
+            {!schools.data.length && (
                 <Empty>
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -43,7 +44,7 @@ export default function OrganisationSchools({
                 </Empty>
             )}
 
-            {!!schools.length && (
+            {!!schools.data.length && (
                 <div className="px-5 py-4">
                     <div className="flex items-center justify-between mb-4">
                         <div className="text-lg">Schools</div>
@@ -57,10 +58,14 @@ export default function OrganisationSchools({
                     </div>
 
                     <SchoolsTable
-                        schools={schools}
+                        schools={schools.data}
                         countries={countries}
                         organisation={organisation}
                     />
+
+                    <div className="mt-4">
+                        <Pagination paginator={schools} itemLabel="school" />
+                    </div>
                 </div>
             )}
 

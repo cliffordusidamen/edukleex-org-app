@@ -11,7 +11,10 @@ class OrganisationUserController extends Controller
 {
     public function index()
     {
-        $users = User::query()->get()->append('full_name');
+        $users = User::query()
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (User $user) => $user->append('full_name'));
         return inertia('users/index', compact('users'));
     }
 

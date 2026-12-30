@@ -17,7 +17,11 @@ class SchoolController extends Controller
 
     public function index()
     {
-        $schools = School::with('country')->get()->append(['logo_url']);
+        $schools = School::with('country')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (School $school) => $school->append(['logo_url']));
         $countries = Country::getCountriesList();
 
         return inertia('schools/index', compact('schools', 'countries'));

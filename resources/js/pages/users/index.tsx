@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Organisation, User } from "@/types";
+import { Pagination } from "@/components/pagination";
+import { Organisation, PaginationData, User } from "@/types";
 import { router, usePage } from "@inertiajs/react";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import CreateOrganisationUserDialog from "./create-organisation-user-dialog";
 export default function UsersIndex({
     users,
 }: {
-    users: User[]
+    users: PaginationData<User>
 }) {
     const authUser = usePage().props.auth?.user;
     const organisation = usePage().props.organisation as Organisation;
@@ -42,7 +43,7 @@ export default function UsersIndex({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {users.map(user => (
+                            {users.data.map(user => (
                                 <TableRow key={user.id}>
                                     <TableCell className="font-medium">{user.full_name}</TableCell>
                                     <TableCell>{user.email}</TableCell>
@@ -69,6 +70,10 @@ export default function UsersIndex({
                         </TableBody>
                     </Table>
                 </Card>
+
+                <div className="mt-4">
+                    <Pagination paginator={users} itemLabel="user" />
+                </div>
             </div>
 
             {createOrganisationUserDialogOpen && (
