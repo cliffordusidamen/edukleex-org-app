@@ -29,6 +29,18 @@ class BackOfficeService
         return $organisationData;
     }
 
+    /**
+     * Fetch organisation data by organisation id. Used on the central domain,
+     * where the host does not identify the organisation.
+     */
+    public function getOrganisationDataById(int $organisationId): Array | null
+    {
+        $organisationData = $this->makeGetRequest('/org-info', ['organisation_id' => $organisationId]);
+        if (empty($organisationData['id'])) return null;
+
+        return $organisationData;
+    }
+
     public function createSchool(array $data, ?UploadedFile $logo): Array | null
     {
         return $this->makePostRequest(
@@ -72,9 +84,9 @@ class BackOfficeService
         return $this->makeRequest('DELETE', "/invoices/$chargeId/payments/$paymentId");
     }
 
-    private function makeGetRequest(string $path): Array | null
+    private function makeGetRequest(string $path, array $data = []): Array | null
     {
-        return $this->makeRequest('GET', $path);
+        return $this->makeRequest('GET', $path, $data);
     }
 
 

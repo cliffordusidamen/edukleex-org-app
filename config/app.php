@@ -66,6 +66,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Central Domain
+    |--------------------------------------------------------------------------
+    |
+    | The general address where all tenants can log in. On this host the app
+    | has no organisation until a user logs in, then the organisation comes
+    | from the user's data. Organisations with a custom domain are redirected
+    | to that domain after login.
+    |
+    */
+    'central_domain' => env('CENTRAL_DOMAIN') ?: parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

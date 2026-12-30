@@ -9,7 +9,6 @@ use App\Services\BackOfficeService;
 
 class DomainCheckMiddleware
 {
-
     /**
      * Handle an incoming request.
      *
@@ -17,14 +16,17 @@ class DomainCheckMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (
-            $request->session()->has('__saas.organisation')
-            && $request->session()->has('__saas.refresh_at')
-        ) {
-            if (date('U') - $request->session()->get('__saas.refresh_at') > 3600) {
-                $this->_refreshSessionData($request);
-            }
-        } else {
+        $isCentral = isCentralHost($request->getHost());
+        $request->attributes->set('is_central_domain', $isCentral);
+
+        if ($isCentral) {
+            return $this->handleCentralDomain($request, $next);
+        }
+
+        $hasOrganisation = $request->session()->has('__saas.organisation');
+        $refreshAt = (int) $request->session()->get('__saas.refresh_at', 0);
+
+        if (!$hasOrganisation || time() >= $refreshAt) {
             $this->_refreshSessionData($request);
         }
 
@@ -32,27 +34,67 @@ class DomainCheckMiddleware
             abort(404, 'Not found - ER_DOMAIN_NOT_FOUND');
         }
 
-
         $request->attributes->set('organisation', $request->session()->get('__saas.organisation'));
 
         return $next($request);
     }
 
-    private function _refreshSessionData(Request $request): Array | null
+    /**
+     * The central domain has no organisation before login. Small organisations
+     * stay here, and the organisation is set in the session from the user's
+     * data after login. Refresh it by organisation id when it expires.
+     */
+    private function handleCentralDomain(Request $request, Closure $next): Response
     {
-        
+        $hasOrganisation = $request->session()->has('__saas.organisation');
+        $refreshAt = (int) $request->session()->get('__saas.refresh_at', 0);
+
+        if ($hasOrganisation && time() >= $refreshAt) {
+            $this->_refreshSessionDataById($request);
+        }
+
+        if ($request->session()->has('__saas.organisation')) {
+            $request->attributes->set('organisation', $request->session()->get('__saas.organisation'));
+        }
+
+        return $next($request);
+    }
+
+    private function _refreshSessionData(Request $request): array|null
+    {
         $organisation = (new BackOfficeService())->getOrganisationData(
             app()->environment('local') ? env('DEV_DOMAIN', $request->getHost()) : $request->getHost()
         );
 
-        
         if (empty($organisation)) {
             return null;
         }
 
         $request->session()->put('__saas', [
             'organisation' => $organisation,
-            'refresh_at' => date('U') + 3600,
+            'refresh_at' => time() + 3600,
+        ]);
+
+        return $organisation;
+    }
+
+    private function _refreshSessionDataById(Request $request): array|null
+    {
+        $organisationId = (int) $request->session()->get('__saas.organisation.id');
+
+        if ($organisationId <= 0) {
+            return null;
+        }
+
+        $organisation = (new BackOfficeService())->getOrganisationDataById($organisationId);
+
+        if (empty($organisation)) {
+            return null;
+        }
+
+        $request->session()->put('__saas', [
+            'organisation' => $organisation,
+            'refresh_at' => time() + 3600,
         ]);
 
         return $organisation;

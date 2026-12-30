@@ -1,7 +1,7 @@
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { usePage } from "@inertiajs/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 type FlashData = {
     type?: string,
@@ -11,25 +11,30 @@ export function FlashDisplay() {
     const { flash } = usePage();
     const message = (flash as FlashData)?.message;
     const type = (flash as FlashData)?.type;
-
-    const alertRef = useRef<HTMLDivElement>(null);
+    const [visible, setVisible] = useState(true);
 
     useEffect(() => {
-        alertRef.current?.classList.remove('hidden');
+        if (!message?.length) {
+            return;
+        }
+
+        setVisible(true);
 
         const timer = setTimeout(() => {
-            alertRef.current?.classList.add('hidden');
+            setVisible(false);
         }, 5000);
 
         return () => clearTimeout(timer);
-    }, [message]);
+        // Run again for every new flash, even if the message text is the same.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [flash]);
 
-    if (!message?.length) {
+    if (!message?.length || !visible) {
         return null
     }
 
     return (
-        <Alert ref={alertRef}>
+        <Alert>
             {!type?.length || type.toLocaleLowerCase() === 'info' && (
                 <InfoIcon />
             )}

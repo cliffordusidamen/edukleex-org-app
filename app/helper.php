@@ -20,6 +20,47 @@ if (! function_exists('organisation')) {
     }
 }
 
+if (! function_exists('organisationOrNull')) {
+    function organisationOrNull($key = null)
+    {
+        $organisation = session('__saas.organisation');
+
+        if (!$organisation) {
+            return null;
+        }
+
+        if ($key) {
+            return $organisation[$key] ?? null;
+        }
+
+        return $organisation;
+    }
+}
+
+if (! function_exists('centralDomain')) {
+    function centralDomain(): string
+    {
+        $value = strtolower((string) config('app.central_domain', ''));
+
+        if ($value === '') {
+            return '';
+        }
+
+        // Accept a value with a port (for example localhost:8008); use the host only.
+        return (string) (parse_url(str_contains($value, '://') ? $value : 'http://'.$value, PHP_URL_HOST) ?: $value);
+    }
+}
+
+if (! function_exists('isCentralHost')) {
+    function isCentralHost(?string $host = null): bool
+    {
+        $host = strtolower($host ?? request()->getHost());
+        $host = (string) (parse_url(str_contains($host, '://') ? $host : 'http://'.$host, PHP_URL_HOST) ?: $host);
+        $central = centralDomain();
+
+        return $central !== '' && $host === $central;
+    }
+}
 
 if (!function_exists('flashMessage')) {
     /**

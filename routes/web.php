@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+Route::get('auth/handoff', \App\Http\Controllers\Auth\HandoffController::class)
+    ->name('auth.handoff');
+
 Route::middleware(['auth', 'active'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 

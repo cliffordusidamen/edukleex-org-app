@@ -29,7 +29,14 @@ class User extends Authenticatable implements PasskeyUser
     protected static function booted(): void
     {
         static::addGlobalScope('for_organisation', function (Builder $builder) {
-            $builder->where('organisation_id', organisation('id'));
+            // On the central domain there is no organisation before login.
+            // The user is then found by email, and the organisation is set
+            // from the user's data after login.
+            $organisationId = session('__saas.organisation.id');
+
+            if ($organisationId !== null) {
+                $builder->where('organisation_id', $organisationId);
+            }
         });
     }
 
