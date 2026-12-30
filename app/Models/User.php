@@ -32,12 +32,26 @@ class User extends Authenticatable implements PasskeyUser
             // On the central domain there is no organisation before login.
             // The user is then found by email, and the organisation is set
             // from the user's data after login.
+            // Console commands, seeders, queue jobs and tests have no session;
+            // they must pass the organisation with forOrganisation().
             $organisationId = session('__saas.organisation.id');
 
             if ($organisationId !== null) {
-                $builder->where('organisation_id', $organisationId);
+                $builder->where($builder->qualifyColumn('organisation_id'), $organisationId);
             }
         });
+    }
+
+    /**
+     * Limit the query to one organisation.
+     *
+     * Use this in console commands, seeders, queue jobs and tests when
+     * there is no organisation in the session.
+     */
+    public function scopeForOrganisation(Builder $query, int|string $organisationId): Builder
+    {
+        return $query->withoutGlobalScope('for_organisation')
+            ->where($query->qualifyColumn('organisation_id'), $organisationId);
     }
 
     /**

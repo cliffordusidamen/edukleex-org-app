@@ -23,8 +23,27 @@ class School extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('for_organisation', function (Builder $builder) {
-            $builder->where('organisation_id', organisation('id'));
+            // The session has an organisation only in a tenant web request.
+            // Console commands, seeders, queue jobs and tests have no session,
+            // so they must pass the organisation with forOrganisation().
+            $organisationId = session('__saas.organisation.id');
+
+            if ($organisationId !== null) {
+                $builder->where($builder->qualifyColumn('organisation_id'), $organisationId);
+            }
         });
+    }
+
+    /**
+     * Limit the query to one organisation.
+     *
+     * Use this in console commands, seeders, queue jobs and tests when
+     * there is no organisation in the session.
+     */
+    public function scopeForOrganisation(Builder $query, int|string $organisationId): Builder
+    {
+        return $query->withoutGlobalScope('for_organisation')
+            ->where($query->qualifyColumn('organisation_id'), $organisationId);
     }
 
     protected function casts(): array
