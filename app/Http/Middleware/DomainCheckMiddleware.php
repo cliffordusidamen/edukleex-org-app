@@ -63,7 +63,7 @@ class DomainCheckMiddleware
     private function _refreshSessionData(Request $request): array|null
     {
         $organisation = (new BackOfficeService())->getOrganisationData(
-            app()->environment('local') ? env('DEV_DOMAIN', $request->getHost()) : $request->getHost()
+            app()->environment('local') ? (config('services.backoffice.dev_domain') ?: $request->getHost()) : $request->getHost()
         );
 
         if (empty($organisation)) {

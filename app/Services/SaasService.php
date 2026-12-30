@@ -12,7 +12,7 @@ class SaasService
 
     public function __construct()
     {
-        $this->apiKey = env('SAAS_API_KEY');
+        $this->apiKey = config('services.saas.api_key');
     }
 
     public function setBaseUrl(string $baseUrl): self

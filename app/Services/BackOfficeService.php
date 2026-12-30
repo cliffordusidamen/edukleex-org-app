@@ -12,7 +12,7 @@ class BackOfficeService
 
     public function __construct()
     {
-        $this->baseUrlPath = env('BACKOFFICE_URL') . '/api/org-app';
+        $this->baseUrlPath = (string) config('services.backoffice.url') . '/api/org-app';
 
         $this->baseUrlPath = (!app()->environment('production') ? 'http://' : 'https://')
             .str_replace(['http://', 'https://'], '', $this->baseUrlPath);
@@ -27,7 +27,7 @@ class BackOfficeService
      */
     private function resolveHost(): string
     {
-        $devDomain = ! app()->environment('production') ? env('DEV_DOMAIN') : null;
+        $devDomain = ! app()->environment('production') ? config('services.backoffice.dev_domain') : null;
 
         if (is_string($devDomain) && trim($devDomain) !== '') {
             return $devDomain;

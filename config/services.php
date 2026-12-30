@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'backoffice' => [
+        'url' => env('BACKOFFICE_URL', ''),
+        'dev_domain' => env('DEV_DOMAIN'),
+    ],
+
+    'saas' => [
+        'api_key' => env('SAAS_API_KEY'),
+    ],
+
 ];

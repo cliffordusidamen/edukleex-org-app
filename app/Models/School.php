@@ -66,7 +66,7 @@ class School extends Model
             return null;
         }
 
-        $url = str_replace(['http://', 'https://'], '', env('BACKOFFICE_URL', ''));
+        $url = str_replace(['http://', 'https://'], '', (string) config('services.backoffice.url'));
         $protocol = isProduction() ? 'https://' : 'http://';
 
         return $protocol . $url . '/storage/' . $this->logo;
