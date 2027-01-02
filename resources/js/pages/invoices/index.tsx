@@ -2,7 +2,6 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     Ban,
-    CheckCircle2,
     Eye,
     FileText,
     Search,
@@ -148,7 +147,7 @@ export default function InvoicesIndex({
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Card className="gap-2 py-5">
                         <CardHeader className="px-5">
                             <CardDescription className="flex items-center gap-1.5 text-xs">
@@ -162,39 +161,6 @@ export default function InvoicesIndex({
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {t(':count active', { count: formatNumber(summary.active_count) })}
-                            </p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="gap-2 py-5">
-                        <CardHeader className="px-5">
-                            <CardDescription className="flex items-center gap-1.5 text-xs">
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                {t('Total Invoiced')}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="px-5">
-                            {summary.totals_by_currency.length > 0 ? (
-                                <div className="space-y-1">
-                                    {summary.totals_by_currency.map((entry) => (
-                                        <p
-                                            key={entry.currency}
-                                            className={cn(
-                                                'font-semibold tabular-nums',
-                                                summary.totals_by_currency.length === 1
-                                                    ? 'text-2xl'
-                                                    : 'text-base',
-                                            )}
-                                        >
-                                            {formatMinorAmount(entry.amount_minor, entry.currency)}
-                                        </p>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-2xl font-semibold tabular-nums">—</p>
-                            )}
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {t('Excluding voided invoices')}
                             </p>
                         </CardContent>
                     </Card>
