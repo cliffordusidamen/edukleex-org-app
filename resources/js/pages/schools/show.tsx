@@ -2,7 +2,8 @@ import { Head, router, useForm } from "@inertiajs/react";
 import { index, show } from "@/routes/schools";
 import { BillingPeriodSummary, Person, School, SchoolStatusSummary } from "@/types";
 import { ArrowLeft, CreditCard, LayoutGrid, Users, Plus, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/hooks/use-translation";
 import { MouseEvent, useState } from "react";
 import { SchoolOverviewPanel, SchoolSubscriptionsPanel } from "./school-status-views";
 import { 
@@ -53,6 +54,7 @@ export default function SchoolShow({
     statusSummary?: SchoolStatusSummary;
     billingPeriods?: BillingPeriodSummary[];
 }) {
+    const { t, formatDate } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const group = show(school);
@@ -72,7 +74,7 @@ export default function SchoolShow({
 
     const tabs = [
         { key: 'overview',
-            label: 'Overview',
+            label: t('Overview'),
             icon: LayoutGrid,
             href: (event: MouseEvent<HTMLAnchorElement>) => {
                 event.preventDefault();
@@ -81,7 +83,7 @@ export default function SchoolShow({
         },
         {
             key: 'employees',
-            label: 'Employees',
+            label: t('Employees'),
             icon: Users,
             href: (event: MouseEvent<HTMLAnchorElement>) => {
                 event.preventDefault();
@@ -90,7 +92,7 @@ export default function SchoolShow({
         },
         {
             key: 'subscriptions',
-            label: 'Subscriptions',
+            label: t('Subscriptions'),
             icon: CreditCard,
             href: (event: MouseEvent<HTMLAnchorElement>) => {
                 event.preventDefault();
@@ -98,6 +100,8 @@ export default function SchoolShow({
             },
         },
     ] as const;
+
+    const currentTabLabel = tabs.find((item) => item.key === tab)?.label ?? tab;
 
     // `message` is a server-side (non-field) error flashed via withErrors,
     // so it isn't part of the useForm field types.
@@ -107,7 +111,7 @@ export default function SchoolShow({
         e.preventDefault();
         post(`/schools/${school.id}/employees/store`, {
             onSuccess: () => {
-                toast.success('Employee created successfully');
+                toast.success(t('Employee created successfully'));
                 setIsModalOpen(false);
                 reset();
             },
@@ -119,7 +123,7 @@ export default function SchoolShow({
                 const message =
                     (formErrors as Record<string, string>)?.message ||
                     (typeof first === 'string' ? first : null) ||
-                    'Failed to create employee. Please check the form and try again.';
+                    t('Failed to create employee. Please check the form and try again.');
                 toast.error(message);
             },
         });
@@ -127,7 +131,7 @@ export default function SchoolShow({
 
     return (
         <>
-            <Head title={`${school.name} · ${tab}`} />
+            <Head title={`${school.name} · ${currentTabLabel}`} />
 
             <button
                 type="button"
@@ -138,7 +142,7 @@ export default function SchoolShow({
                 className="m-4 mb-8 inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900"
             >
                 <ArrowLeft size={16} />
-                Back to Schools
+                {t('Back to Schools')}
             </button>
 
             <div className="flex items-center gap-3 m-4">
@@ -183,21 +187,21 @@ export default function SchoolShow({
                 {tab === 'employees' && (
                     <div className="px-4">
                         <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold">Employees</h2>
+                            <h2 className="text-lg font-semibold">{t('Employees')}</h2>
                             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                                 <DialogTrigger asChild>
                                     <button 
                                         className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded hover:bg-blue-700 transition-colors"
                                     >
                                         <Plus size={14} />
-                                        Add Employee
+                                        {t('Add Employee')}
                                     </button>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
                                     <DialogHeader>
-                                        <DialogTitle>Add Employee</DialogTitle>
+                                        <DialogTitle>{t('Add Employee')}</DialogTitle>
                                         <DialogDescription>
-                                            Add a new employee to this school.
+                                            {t('Add a new employee to this school.')}
                                         </DialogDescription>
                                     </DialogHeader>
                                     <form onSubmit={handleSubmit} className="space-y-4 py-4">
@@ -210,7 +214,7 @@ export default function SchoolShow({
                                         )}
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">Title</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('Title')}</label>
                                                 <select 
                                                     value={data.title} 
                                                     onChange={e => setData('title', e.target.value)}
@@ -219,15 +223,15 @@ export default function SchoolShow({
                                                         errors.title && "border-red-500"
                                                     )}
                                                 >
-                                                    <option value="Mr.">Mr.</option>
-                                                    <option value="Mrs.">Mrs.</option>
-                                                    <option value="Ms.">Ms.</option>
-                                                    <option value="Dr.">Dr.</option>
+                                                    <option value="Mr.">{t('Mr.')}</option>
+                                                    <option value="Mrs.">{t('Mrs.')}</option>
+                                                    <option value="Ms.">{t('Ms.')}</option>
+                                                    <option value="Dr.">{t('Dr.')}</option>
                                                 </select>
                                                 {errors.title && <span className="text-[10px] text-red-500">{errors.title}</span>}
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">First Name</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('First Name')}</label>
                                                 <input 
                                                     type="text" 
                                                     value={data.first_name} 
@@ -243,7 +247,7 @@ export default function SchoolShow({
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">Last Name</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('Last Name')}</label>
                                                 <input 
                                                     type="text" 
                                                     value={data.last_name} 
@@ -257,7 +261,7 @@ export default function SchoolShow({
                                                 {errors.last_name && <span className="text-[10px] text-red-500">{errors.last_name}</span>}
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">Email</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('Email')}</label>
                                                 <input 
                                                     type="email" 
                                                     value={data.email} 
@@ -273,7 +277,7 @@ export default function SchoolShow({
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">Phone Number</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('Phone Number')}</label>
                                                 <div className={cn(
                                                     "text-sm border rounded px-2 py-1.5 focus-within:ring-1 focus-within:ring-blue-500",
                                                     errors.phone && "border-red-500"
@@ -289,7 +293,7 @@ export default function SchoolShow({
                                                 {errors.phone && <span className="text-[10px] text-red-500">{errors.phone}</span>}
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-neutral-600">Employee ID</label>
+                                                <label className="text-xs font-medium text-neutral-600">{t('Employee ID')}</label>
                                                 <input 
                                                     type="text" 
                                                     value={data.employee_id} 
@@ -303,7 +307,7 @@ export default function SchoolShow({
                                             </div>
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                            <label className="text-xs font-medium text-neutral-600">Designation</label>
+                                            <label className="text-xs font-medium text-neutral-600">{t('Designation')}</label>
                                             <input 
                                                 type="text" 
                                                 value={data.designation} 
@@ -325,12 +329,12 @@ export default function SchoolShow({
                                                     className="rounded text-blue-600 focus:ring-blue-500"
                                                 />
                                                 <label htmlFor="autogenerate_password" className="text-xs font-medium text-neutral-600 cursor-pointer">
-                                                    Autogenerate password
+                                                    {t('Autogenerate password')}
                                                 </label>
                                             </div>
                                             {!data.autogenerate_password && (
                                                 <div className="flex flex-col gap-1">
-                                                    <label className="text-xs font-medium text-neutral-600">Password</label>
+                                                    <label className="text-xs font-medium text-neutral-600">{t('Password')}</label>
                                                     <div className="relative">
                                                         <input 
                                                             type={showPassword ? 'text' : 'password'} 
@@ -363,8 +367,8 @@ export default function SchoolShow({
                                                 className="mt-1 rounded text-blue-600 focus:ring-blue-500"
                                             />
                                             <label htmlFor="is_admin" className="cursor-pointer">
-                                                <span className="text-xs font-medium text-neutral-600 block">Set as admin</span>
-                                                <span className="text-[10px] text-neutral-500">As administrator, this person will have full control in the system</span>
+                                                <span className="text-xs font-medium text-neutral-600 block">{t('Set as admin')}</span>
+                                                <span className="text-[10px] text-neutral-500">{t('As administrator, this person will have full control in the system')}</span>
                                             </label>
                                         </div>
 
@@ -374,15 +378,14 @@ export default function SchoolShow({
                                                 onClick={() => setIsModalOpen(false)}
                                                 className="px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded transition-colors"
                                             >
-                                                Cancel
+                                                {t('Cancel')}
                                             </button>
                                             <button 
                                                 type="submit" 
                                                 disabled={processing}
-                                                                                                                                                  
                                                 className="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded hover:bg-blue-700 disabled:opacity-50 transition-colors"
                                             >
-                                                {processing ? 'Creating...' : 'Create Employee'}
+                                                {t(processing ? 'Creating...' : 'Create Employee')}
                                             </button>
                                         </DialogFooter>
                                     </form>
@@ -396,22 +399,22 @@ export default function SchoolShow({
                                     <table className="w-full text-left text-sm">
                                         <thead className="bg-neutral-50 text-neutral-500">
                                             <tr>
-                                                <th className="px-4 py-2 font-medium">Employee ID</th>
-                                                <th className="px-4 py-2 font-medium">Name</th>
-                                                <th className="px-4 py-2 font-medium">Email</th>
-                                                <th className="px-4 py-2 font-medium">Role</th>
-                                                <th className="px-4 py-2 font-medium">Status</th>
-                                                <th className="px-4 py-2 font-medium">Added</th>
+                                                <th className="px-4 py-2 font-medium">{t('Employee ID')}</th>
+                                                <th className="px-4 py-2 font-medium">{t('Name')}</th>
+                                                <th className="px-4 py-2 font-medium">{t('Email')}</th>
+                                                <th className="px-4 py-2 font-medium">{t('Role')}</th>
+                                                <th className="px-4 py-2 font-medium">{t('Status')}</th>
+                                                <th className="px-4 py-2 font-medium">{t('Added')}</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y">
                                             {employees.data.map((employee) => (
                                                 <tr key={employee.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800">
                                                     <td className="px-4 py-2">{employee.employee_id}</td>
-                                                    <td className="px-4 py-2">{`${employee.person.title} ${employee.person.first_name} ${employee.person.last_name}`}</td>
+                                                    <td className="px-4 py-2">{`${employee.person.title ? t(employee.person.title) : ''} ${employee.person.first_name} ${employee.person.last_name}`}</td>
                                                     <td className="px-4 py-2">{employee.person.email}</td>
                                                     <td className="px-4 py-2">
-                                                        <div className="flex items-center gap-1.5" title={!!employee.is_admin ? 'ADMIN' : ''}>
+                                                        <div className="flex items-center gap-1.5" title={employee.is_admin ? t('ADMIN') : ''}>
                                                             {!!employee.is_admin && <ShieldCheck size={14} className="text-blue-600" />}
                                                             {employee.designation}
                                                         </div>
@@ -420,10 +423,10 @@ export default function SchoolShow({
                                                         <span
                                                             className={cn(
                                                                 "px-2 py-0.5 rounded-full text-xs font-medium",
-                                                                !!employee.is_active ? "bg-green-100 text-green-700" : "bg-neutral-100 text-neutral-700"
+                                                                employee.is_active ? "bg-green-100 text-green-700" : "bg-neutral-100 text-neutral-700"
                                                             )}
                                                         >
-                                                            {!!employee.is_active ? 'ACTIVE' : 'INACTIVE'}
+                                                            {t(employee.is_active ? 'ACTIVE' : 'INACTIVE')}
                                                         </span>
                                                     </td>
                                                     <td className="px-4 py-2">{formatDate(employee.created_at)}</td>
@@ -435,7 +438,10 @@ export default function SchoolShow({
                                 
                                 <div className="flex items-center justify-between mt-4">
                                     <p className="text-xs text-neutral-500">
-                                        Showing {employees.data.length} of {employees.total} employees
+                                        {t('Showing :count of :total employees', {
+                                            count: employees.data.length,
+                                            total: employees.total,
+                                        })}
                                     </p>
                                     <div className="flex gap-2">
                                         {employees.current_page > 1 && (
@@ -443,7 +449,7 @@ export default function SchoolShow({
                                                 href={`?page=${employees.current_page - 1}`}
                                                 className="px-3 py-1 text-xs font-medium border rounded hover:bg-neutral-50"
                                             >
-                                                Previous
+                                                {t('Previous')}
                                             </a>
                                         )}
                                         {employees.current_page < employees.last_page && (
@@ -451,7 +457,7 @@ export default function SchoolShow({
                                                 href={`?page=${employees.current_page + 1}`}
                                                 className="px-3 py-1 text-xs font-medium border rounded hover:bg-neutral-50"
                                             >
-                                                Next
+                                                {t('Next')}
                                             </a>
                                         )}
                                     </div>
@@ -460,7 +466,7 @@ export default function SchoolShow({
                         ) : (
                             <div className="mt-8 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-16 text-center">
                                 <Users size={28} className="text-neutral-400" />
-                                <p className="text-lg font-medium">No employees found</p>
+                                <p className="text-lg font-medium">{t('No employees found')}</p>
                             </div>
                         )}
                     </div>

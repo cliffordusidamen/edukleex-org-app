@@ -17,7 +17,7 @@ class OnlyActiveUserMiddleware
     {
         if (!$request->user()?->is_active) {
             $request->session()->flush();
-            flashDanger('Your account has been deactivated!');
+            flashDanger(__('Your account has been deactivated!'));
             return redirect('/login');
         }
         return $next($request);

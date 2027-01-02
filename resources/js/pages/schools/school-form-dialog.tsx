@@ -12,6 +12,7 @@ import { Form, router, usePage } from "@inertiajs/react";
 import { FlashDisplay } from "@/components/flash-default";
 import toast from "react-hot-toast";
 import { FileInput } from "@/components/file-input";
+import { useTranslation } from "@/hooks/use-translation";
 
 export default function SchoolFormDialog({
     organisation,
@@ -26,6 +27,7 @@ export default function SchoolFormDialog({
     countries: { id: number, name: string }[],
     school?: School,
 }) {
+    const { t } = useTranslation();
     const [internalOpen, setInternalOpen] = useState(open);
     const domain = usePage().props.app_domain as string;
     const formRef = useRef(null);
@@ -50,7 +52,7 @@ export default function SchoolFormDialog({
         >
             <DialogContent>
                 <DialogHeader className="border-b pb-4">
-                    <DialogTitle>{school ? "Edit School" : "Create School"}</DialogTitle>
+                    <DialogTitle>{t(school ? "Edit School" : "Create School")}</DialogTitle>
                 </DialogHeader>
 
 
@@ -69,7 +71,9 @@ export default function SchoolFormDialog({
                             setHasMultipleProgrammes(false);
                         }
 
-                        toast.success(`School ${school ? 'updated' : 'created'} successfully!`);
+                        toast.success(
+                            t(school ? 'School updated successfully!' : 'School created successfully!'),
+                        );
                         setInternalOpen(false);
                         onOpenChange?.(false);
                         router.replace({
@@ -98,7 +102,7 @@ export default function SchoolFormDialog({
 
                                     <div className="grow p-2">
                                         <FileInput
-                                            label="Logo"
+                                            label={t('Logo')}
                                             name="logo"
                                             wrapperClassName='mb-3'
                                             error={errors.logo}
@@ -109,7 +113,7 @@ export default function SchoolFormDialog({
 
                                 <div className="p-4">
                                     <TextInput
-                                        label="Name of School"
+                                        label={t('Name of School')}
                                         name="name"
                                         type="text"
                                         error={errors.name}
@@ -120,7 +124,7 @@ export default function SchoolFormDialog({
 
                                 <div className="p-4">
                                     <TextInput
-                                        label="Slogan (optional)"
+                                        label={t('Slogan (optional)')}
                                         name="slogan"
                                         type="text"
                                         error={errors.slogan}
@@ -130,7 +134,7 @@ export default function SchoolFormDialog({
 
                                 <div className="p-4">
                                     <SelectInput
-                                        label="Country"
+                                        label={t('Country')}
                                         name="country_id"
                                         options={countries.map(country => ({
                                             label: country.name,
@@ -143,11 +147,11 @@ export default function SchoolFormDialog({
                                 </div>
 
                                 <div className="p-4">
-                                    <Label className="text-gray-700 mb-2">Brand colours</Label>
+                                    <Label className="text-gray-700 mb-2">{t('Brand colours')}</Label>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
                                         <div className="flex flex-col gap-1">
                                             <label htmlFor="primary-color" className="text-sm font-medium text-gray-700">
-                                                Primary colour
+                                                {t('Primary colour')}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <input
@@ -156,7 +160,7 @@ export default function SchoolFormDialog({
                                                     value={toPickerValue(primaryColor, DEFAULT_SCHOOL_PRIMARY_COLOR)}
                                                     onChange={(e) => setPrimaryColor(e.target.value)}
                                                     className="h-9 w-12 cursor-pointer rounded border bg-white p-1"
-                                                    aria-label="Pick primary colour"
+                                                    aria-label={t('Pick primary colour')}
                                                 />
                                                 <TextInput
                                                     id="primary-color"
@@ -174,7 +178,7 @@ export default function SchoolFormDialog({
 
                                         <div className="flex flex-col gap-1">
                                             <label htmlFor="foreground-color" className="text-sm font-medium text-gray-700">
-                                                Foreground colour
+                                                {t('Foreground colour')}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <input
@@ -183,7 +187,7 @@ export default function SchoolFormDialog({
                                                     value={toPickerValue(foregroundColor, DEFAULT_SCHOOL_FOREGROUND_COLOR)}
                                                     onChange={(e) => setForegroundColor(e.target.value)}
                                                     className="h-9 w-12 cursor-pointer rounded border bg-white p-1"
-                                                    aria-label="Pick foreground colour"
+                                                    aria-label={t('Pick foreground colour')}
                                                 />
                                                 <TextInput
                                                     id="foreground-color"
@@ -201,12 +205,12 @@ export default function SchoolFormDialog({
                                     </div>
 
                                     <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 p-3">
-                                        <span className="text-xs text-muted-foreground">Preview:</span>
+                                        <span className="text-xs text-muted-foreground">{t('Preview:')}</span>
                                         <Button
                                             type="button"
                                             style={{ backgroundColor: primaryColor, color: foregroundColor }}
                                         >
-                                            Preview Button
+                                            {t('Preview Button')}
                                         </Button>
                                         <Button
                                             type="button"
@@ -217,7 +221,7 @@ export default function SchoolFormDialog({
                                                 backgroundColor: foregroundColor,
                                             }}
                                         >
-                                            Outline Button
+                                            {t('Outline Button')}
                                         </Button>
                                         <button
                                             type="button"
@@ -227,7 +231,7 @@ export default function SchoolFormDialog({
                                                 setForegroundColor(DEFAULT_SCHOOL_FOREGROUND_COLOR);
                                             }}
                                         >
-                                            Reset to defaults
+                                            {t('Reset to defaults')}
                                         </button>
                                     </div>
                                 </div>
@@ -236,7 +240,7 @@ export default function SchoolFormDialog({
                                     {!school && (
                                         <div className="w-full flex flex-col mt-5 mb-5">
                                             <Label htmlFor="email-2" className="text-gray-700 mb-2">
-                                                Default Subdomain
+                                                {t('Default Subdomain')}
                                             </Label>
                                             <InputGroup>
                                                 <InputGroupInput placeholder="" name="default_subdomain" className="pl-1!" maxLength={10} />
@@ -258,7 +262,7 @@ export default function SchoolFormDialog({
                                     {!!organisation?.custom_root_domain && (
                                         <div className="w-full flex flex-col mt-5 mb-5">
                                             <Label htmlFor="email-2" className="text-gray-700 mb-2">
-                                                Custom Subdomain
+                                                {t('Custom Subdomain')}
                                             </Label>
                                             <InputGroup>
                                                 <InputGroupInput
@@ -291,9 +295,11 @@ export default function SchoolFormDialog({
                                             onCheckedChange={(checked) => setHasMultipleProgrammes(checked === true)}
                                         />
                                         <div>
-                                            Run multiple programmes
+                                            {t('Run multiple programmes')}
                                             <p className="text-muted mt-2">
-                                                Aside from the normal academic programmes, does the school enrol students for other programmes within same semester/term?
+                                                {t(
+                                                    'Aside from the normal academic programmes, does the school enrol students for other programmes within same semester/term?',
+                                                )}
                                             </p>
                                         </div>
                                     </Label>
@@ -304,7 +310,7 @@ export default function SchoolFormDialog({
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    {processing ? 'Please wait...' : 'SUBMIT'}
+                                    {t(processing ? 'Please wait...' : 'SUBMIT')}
                                 </Button>
                             </DialogFooter>
                         </>

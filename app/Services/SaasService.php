@@ -46,9 +46,11 @@ class SaasService
     ): Array | null
     {
         if (!$this->baseUrl) {
+            $message = __('Base URL not set for SaasService.');
+
             return [
-                'message' => 'Base URL not set for SaasService.',
-                'errors' => ['message' => 'Base URL not set for SaasService.'],
+                'message' => $message,
+                'errors' => ['message' => $message],
             ];
         }
 
@@ -100,9 +102,14 @@ class SaasService
 
                 if (is_array($decoded) && !empty($decoded)) {
                     $detail = json_encode($decoded);
+                    $message = __('Request failed with status :status: :detail', [
+                        'status' => $response->status(),
+                        'detail' => $detail,
+                    ]);
+
                     return [
-                        'message' => 'Request failed with status ' . $response->status() . ': ' . $detail,
-                        'errors' => ['message' => 'Request failed with status ' . $response->status() . ': ' . $detail],
+                        'message' => $message,
+                        'errors' => ['message' => $message],
                         'status' => $response->status(),
                         'payload' => $decoded,
                     ];
@@ -111,11 +118,18 @@ class SaasService
                 // Include the raw body (e.g. HTML error page) so the actual
                 // server error is visible instead of just the status code.
                 $rawBody = trim($response->body());
-                $detail = $rawBody !== '' ? ': ' . mb_substr($rawBody, 0, 500) : '. No response body.';
+                $message = $rawBody !== ''
+                    ? __('Request failed with status :status: :detail', [
+                        'status' => $response->status(),
+                        'detail' => mb_substr($rawBody, 0, 500),
+                    ])
+                    : __('Request failed with status :status. No response body.', [
+                        'status' => $response->status(),
+                    ]);
 
                 return [
-                    'message' => 'Request failed with status ' . $response->status() . $detail,
-                    'errors' => ['message' => 'Request failed with status ' . $response->status() . $detail],
+                    'message' => $message,
+                    'errors' => ['message' => $message],
                     'status' => $response->status(),
                 ];
             }
@@ -125,15 +139,15 @@ class SaasService
             // Empty / non-JSON 2xx body: do not let callers treat as success.
             if (!is_array($decoded) || $decoded === []) {
                 return [
-                    'message' => 'Empty response from school server.',
-                    'errors' => ['message' => 'Empty response from school server. The employee was not saved.'],
+                    'message' => __('Empty response from school server.'),
+                    'errors' => ['message' => __('Empty response from school server. The employee was not saved.')],
                     'status' => $response->status(),
                 ];
             }
 
             // Explicit failure flags inside a 2xx payload.
             if (($decoded['success'] ?? null) === false || isset($decoded['error'])) {
-                $message = $decoded['message'] ?? $decoded['error'] ?? 'Request was not successful.';
+                $message = $decoded['message'] ?? $decoded['error'] ?? __('Request was not successful.');
                 return [
                     'message' => is_string($message) ? $message : json_encode($message),
                     'errors' => ['message' => is_string($message) ? $message : json_encode($message)],
@@ -146,7 +160,10 @@ class SaasService
         } catch (\Throwable $e) {
             report($e);
 
-            $detail = "Exception during $type request to SaasService: " . $e->getMessage();
+            $detail = __('Exception during :method request to SaasService: :error', [
+                'method' => $type,
+                'error' => $e->getMessage(),
+            ]);
 
             return [
                 'message' => $detail,
@@ -165,7 +182,7 @@ class SaasService
     {
         if (empty($school->default_subdomain)) {
             return [
-                'errors' => ['message' => 'School has no subdomain configured. The employee was not saved.'],
+                'errors' => ['message' => __('School has no subdomain configured. The employee was not saved.')],
             ];
         }
 

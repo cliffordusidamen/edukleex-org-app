@@ -21,7 +21,7 @@ class OrganisationUserController extends Controller
     private function _checkUserOrganisation(User $user)
     {
         if (empty($user->id) || $user->organisation_id != organisation('id')) {
-            throw new \Exception('User not found');
+            throw new \Exception(__('User not found'));
         }
     }
 
@@ -38,15 +38,15 @@ class OrganisationUserController extends Controller
             $resp = $this->backOfficeService->updateUserStatus($user->id, $validated['is_active']);
 
             if (isset($resp['errors'])) {
-                flashDanger('Failed to update user status. Please try again.');
+                flashDanger(__('Failed to update user status. Please try again.'));
 
                 return redirect()->route('users.index');
             }
 
-            flashSuccess('User ' . ($validated['is_active'] ? 'activated' : 'deactivated') . ' successfully.');
+            flashSuccess($validated['is_active'] ? __('User activated successfully.') : __('User deactivated successfully.'));
             
         } catch (\Exception $e) {
-            flashDanger('Failed to update user status. Please try again.');
+            flashDanger(__('Failed to update user status. Please try again.'));
         }
 
         return redirect()->route('users.index');
@@ -81,16 +81,16 @@ class OrganisationUserController extends Controller
             $resp = $this->backOfficeService->createUser($validated);
                 
             if (isset($resp['errors'])) {
-                flashDanger('Failed to add user. Please try again.');
+                flashDanger(__('Failed to add user. Please try again.'));
                 return redirect()
                     ->route('users.index')
                     ->withErrors($resp['errors']);
             }
 
-            flashSuccess('User added successfully.');
+            flashSuccess(__('User added successfully.'));
             
         } catch (\Exception $e) {
-            flashDanger('Failed to add user. Please try again.');
+            flashDanger(__('Failed to add user. Please try again.'));
         }
 
         return redirect()->route('users.index');

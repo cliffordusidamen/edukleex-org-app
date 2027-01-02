@@ -151,6 +151,7 @@ class BackOfficeService
 
         $headers = [
             'Accept' => 'application/json',
+            'Accept-Language' => app()->getLocale(),
             'x-website' => $this->host,
         ];
     
@@ -185,7 +186,7 @@ class BackOfficeService
                 // `message`), so a failed request is never shown as success.
                 if (! isset($body['errors'])) {
                     $body['errors'] = [
-                        'message' => $body['error'] ?? $body['message'] ?? 'The back office request failed. Error code: '.$response->status(),
+                        'message' => $body['error'] ?? $body['message'] ?? __('The back office request failed. Error code: :status', ['status' => $response->status()]),
                     ];
                 }
 
@@ -196,7 +197,10 @@ class BackOfficeService
         } catch (\Exception $e) {
             return [
                 'errors' => [
-                    "Exception during $type request to BackOfficeService: " . $e->getMessage(),
+                    __('Exception during :method request to BackOfficeService: :error', [
+                        'method' => $type,
+                        'error' => $e->getMessage(),
+                    ]),
                 ],
             ];
         }

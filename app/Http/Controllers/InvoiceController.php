@@ -129,7 +129,7 @@ class InvoiceController extends Controller
         if (! $invoice->canSubmitPaymentEvidence()) {
             return redirect()
                 ->route('invoices.show', $invoice)
-                ->withErrors(['message' => 'Payment evidence can only be submitted for issued invoices.']);
+                ->withErrors(['message' => __('Payment evidence can only be submitted for issued invoices.')]);
         }
 
         $validated = $request->validate([
@@ -139,9 +139,9 @@ class InvoiceController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'evidence' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
-            'amount.regex' => 'Enter a valid amount with up to 2 decimal places.',
-            'evidence.mimes' => 'Payment evidence must be a JPG, JPEG, PNG, or WEBP image.',
-            'evidence.max' => 'Payment evidence must not exceed 5 MB.',
+            'amount.regex' => __('Enter a valid amount with up to 2 decimal places.'),
+            'evidence.mimes' => __('Payment evidence must be a JPG, JPEG, PNG, or WEBP image.'),
+            'evidence.max' => __('Payment evidence must not exceed 5 MB.'),
         ]);
 
         $amountMinor = (int) round(((float) $validated['amount']) * 100);
@@ -149,7 +149,7 @@ class InvoiceController extends Controller
         if ($amountMinor < 1) {
             return redirect()
                 ->route('invoices.show', $invoice)
-                ->withErrors(['amount' => 'Amount must be at least 0.01.'])
+                ->withErrors(['amount' => __('Amount must be at least 0.01.')])
                 ->withInput();
         }
 
@@ -175,7 +175,7 @@ class InvoiceController extends Controller
         if (! is_array($resp) || isset($resp['errors']) || ! isset($resp['data'])) {
             $errors = backOfficeErrors(
                 $resp,
-                'Failed to submit payment evidence. Please try again.',
+                __('Failed to submit payment evidence. Please try again.'),
                 ['amount_minor' => 'amount'],
             );
 
@@ -185,9 +185,7 @@ class InvoiceController extends Controller
                 ->withInput();
         }
 
-        $successMessage = isset($resp['message']) && is_string($resp['message'])
-            ? $resp['message']
-            : 'Payment evidence recorded. It will be reviewed and confirmed by the back office.';
+        $successMessage = __('Payment evidence recorded. It will be reviewed and confirmed by the back office.');
 
         flashSuccess($successMessage);
 
@@ -207,22 +205,20 @@ class InvoiceController extends Controller
         if (! $payment->canBeDeleted()) {
             return redirect()
                 ->route('invoices.show', $invoice)
-                ->withErrors(['message' => 'Confirmed payments cannot be deleted.']);
+                ->withErrors(['message' => __('Confirmed payments cannot be deleted.')]);
         }
 
         $resp = $this->backOfficeService->deleteInvoicePayment($invoice->id, $payment->id);
 
         if (! is_array($resp) || isset($resp['errors']) || ! isset($resp['data'])) {
-            $errors = backOfficeErrors($resp, 'Failed to delete payment details. Please try again.');
+            $errors = backOfficeErrors($resp, __('Failed to delete payment details. Please try again.'));
 
             return redirect()
                 ->route('invoices.show', $invoice)
                 ->withErrors($errors);
         }
 
-        $successMessage = isset($resp['message']) && is_string($resp['message'])
-            ? $resp['message']
-            : 'Payment details deleted successfully.';
+        $successMessage = __('Payment details deleted successfully.');
 
         flashSuccess($successMessage);
 

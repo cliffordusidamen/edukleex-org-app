@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { CSSProperties, PropsWithChildren } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import type { AuthLayoutProps, Organisation } from '@/types';
 
 const DEFAULT_PRIMARY_COLOR = '#225dbf';
@@ -57,6 +58,10 @@ export default function AuthCustomLayout({
                 )}
             </div>
             <div className="absolute inset-0 z-0 bg-black/35" />
+
+            <div className="absolute top-4 right-4 z-20">
+                <LanguageSwitcher buttonClassName="text-white hover:bg-white/15 hover:text-white" />
+            </div>
 
             <div className="relative z-10 w-full max-w-sm">
                 <div className="flex flex-col gap-6">

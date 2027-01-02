@@ -7,6 +7,7 @@ import { Link } from "@inertiajs/react";
 import { EllipsisVerticalIcon, ExternalLinkIcon } from "lucide-react";
 import { useState } from "react";
 import { show } from "@/routes/schools";
+import { useTranslation } from "@/hooks/use-translation";
 import SchoolFormDialog from "./school-form-dialog";
 
 const schoolPublicUrl = (school: School) =>
@@ -17,6 +18,7 @@ export default function SchoolsTable({ schools, countries, organisation }: {
     countries: Country[],
     organisation: Organisation, // Replace 'any' with the correct type if available
 }) {
+    const { t } = useTranslation();
     const [editSchoolDialogOpen, setEditSchoolDialogOpen] = useState(false); 
     const [editSchool, setEditSchool] = useState<School>();
 
@@ -26,10 +28,10 @@ export default function SchoolsTable({ schools, countries, organisation }: {
                 <Table>
                     <TableHeader>
                         <TableRow className=''>
-                            <TableHead className="">Name</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead className='text-center'>Default<br />Domain</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
+                            <TableHead className="">{t('Name')}</TableHead>
+                            <TableHead>{t('Type')}</TableHead>
+                            <TableHead className='text-center'>{t('Default')}<br />{t('Domain')}</TableHead>
+                            <TableHead className="text-right">{t('Actions')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -73,14 +75,14 @@ export default function SchoolsTable({ schools, countries, organisation }: {
                                                 <a
                                                     href={show(school).url}
                                                 >
-                                                    View
+                                                    {t('View')}
                                                 </a>
                                             </DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => {
                                                 setEditSchool(school);
                                                 setEditSchoolDialogOpen(true);
                                             }}>
-                                                Edit
+                                                {t('Edit')}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pagination } from "@/components/pagination";
+import { useTranslation } from "@/hooks/use-translation";
 import { Organisation, PaginationData, User } from "@/types";
 import { router, usePage } from "@inertiajs/react";
 import { PlusIcon } from "lucide-react";
@@ -16,19 +17,20 @@ export default function UsersIndex({
 }: {
     users: PaginationData<User>
 }) {
+    const { t } = useTranslation();
     const authUser = usePage().props.auth?.user;
     const organisation = usePage().props.organisation as Organisation;
 
     const [createOrganisationUserDialogOpen, setCreateOrganisationUserDialogOpen] = useState(false);
 
     return (
-        <UserAreaWithFlash title="Users">
+        <UserAreaWithFlash title={t('Users')}>
 
             <div className="px-5 py-4">
                 <div className="mb-2 flex items-center justify-end">
                     <Button onClick={() => setCreateOrganisationUserDialogOpen(true)}>
                         <PlusIcon className="mr-2" />
-                        Add User
+                        {t('Add User')}
                     </Button>
                 </div>
 
@@ -36,10 +38,10 @@ export default function UsersIndex({
                     <Table>
                         <TableHeader>
                             <TableRow className=''>
-                                <TableHead className="">Name</TableHead>
-                                <TableHead>Email</TableHead>
-                                <TableHead className="text-center">Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead className="">{t('Name')}</TableHead>
+                                <TableHead>{t('Email')}</TableHead>
+                                <TableHead className="text-center">{t('Status')}</TableHead>
+                                <TableHead className="text-right">{t('Actions')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -50,8 +52,8 @@ export default function UsersIndex({
                                     <TableCell className="text-center">
                                         {
                                             user.is_active
-                                                ? <Badge variant="success">Active</Badge>
-                                                : <Badge variant="danger">Inactive</Badge>
+                                                ? <Badge variant="success">{t('Active')}</Badge>
+                                                : <Badge variant="danger">{t('Inactive')}</Badge>
                                         }
                                     </TableCell>
                                     <TableCell className="text-right">
@@ -61,7 +63,7 @@ export default function UsersIndex({
                                                     is_active: !user.is_active,
                                                 });
                                             }}>
-                                                {user.is_active ? 'Deactivate' : 'Activate'}
+                                                {t(user.is_active ? 'Deactivate' : 'Activate')}
                                             </Button>
                                         )}
                                     </TableCell>

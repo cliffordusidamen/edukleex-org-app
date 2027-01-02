@@ -12,20 +12,27 @@ export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
     return typeof url === 'string' ? url : url.url;
 }
 
-export function formatDate(dateString: string, format: string = 'yyyy-MM-dd HH:mm:ss'): string {
-    return DateTime.fromISO(dateString).toFormat(format);
+export function formatDate(
+    dateString: string,
+    format: string = 'yyyy-MM-dd HH:mm:ss',
+    locale?: string,
+): string {
+    const dt = DateTime.fromISO(dateString);
+
+    return (locale ? dt.setLocale(locale) : dt).toFormat(format);
 }
 
 export function formatMinorAmount(
     amountMinor: number | null | undefined,
     currency: string | null | undefined,
+    locale?: string,
 ): string {
     if (amountMinor === null || amountMinor === undefined || !currency) {
         return '—';
     }
 
     try {
-        return new Intl.NumberFormat(undefined, {
+        return new Intl.NumberFormat(locale, {
             style: 'currency',
             currency,
             minimumFractionDigits: 2,

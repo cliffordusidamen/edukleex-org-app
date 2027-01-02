@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OrganisationUserController;
 use App\Http\Controllers\SchoolController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/', function () {
     return auth()->check()

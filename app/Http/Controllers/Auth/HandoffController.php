@@ -25,7 +25,7 @@ class HandoffController extends Controller
         $user = $logins->consumeHandoff($token, (int) $organisation['id']);
 
         if (! $user) {
-            flashDanger('This sign-in link is invalid or has expired. Please log in again.');
+            flashDanger(__('This sign-in link is invalid or has expired. Please log in again.'));
 
             return redirect('/login');
         }

@@ -1,5 +1,6 @@
 import React, { ChangeEvent, forwardRef } from "react"
 import { Input as ShadcnInput } from "@/components/ui/input"
+import { useTranslation } from "@/hooks/use-translation"
 import { Button } from "./ui/button"
 
 /**
@@ -39,14 +40,17 @@ const ImagePreview = ({ file }: {
         }
     }, [file])
 
+    const { t } = useTranslation()
+
     if (!file || !previewUrl) return null
 
     return (
-        <img src={previewUrl} alt="Preview" className="mt-2 max-h-40 object-contain" />
+        <img src={previewUrl} alt={t('Preview')} className="mt-2 max-h-40 object-contain" />
     )
 }
 
 const FileInput = forwardRef<HTMLInputElement, InputProps>((props, ref) => {
+    const { t } = useTranslation()
     const { label, error, wrapperClassName = "", className = "", id, ...rest } = props
 
     // If user didn't provide an id, create one (simple fallback). Keep stable across renders is out of scope.
@@ -87,7 +91,7 @@ const FileInput = forwardRef<HTMLInputElement, InputProps>((props, ref) => {
             {selectedFile && (
                 <div className="flex flex-col gap-2">
                     <ImagePreview file={selectedFile} />
-                    <Button onClick={clearSelectedFile}>Remove</Button>
+                    <Button onClick={clearSelectedFile}>{t('Remove')}</Button>
                 </div>
             )}
 

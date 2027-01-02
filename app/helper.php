@@ -9,7 +9,7 @@ if (! function_exists('organisation')) {
         $organisation = session('__saas.organisation');
 
         if (!$organisation) {
-            abort(403, 'No organisation selected');
+            abort(403, __('No organisation selected'));
         }
 
         if ($key) {
@@ -162,13 +162,7 @@ if (!function_exists('backOfficeErrors')) {
         }
 
         if (!is_array($errors) || $errors === []) {
-            $message = is_array($resp) ? ($resp['message'] ?? $resp['error'] ?? null) : null;
-
-            if (!is_string($message) || trim($message) === '') {
-                $message = $fallback;
-            }
-
-            $errors = ['message' => $message];
+            $errors = ['message' => $fallback];
         } else {
             $errors = collect($errors)->mapWithKeys(function ($value, $key) use ($keyMap) {
                 if (is_array($value)) {
@@ -193,7 +187,7 @@ if (!function_exists('backOfficeErrors')) {
         }
 
         if (is_array($resp) && isset($resp['status']) && is_scalar($resp['status'])) {
-            $errors['message'] .= ' (status: ' . $resp['status'] . ')';
+            $errors['message'] .= ' (' . __('status: :status', ['status' => $resp['status']]) . ')';
         }
 
         return $errors;

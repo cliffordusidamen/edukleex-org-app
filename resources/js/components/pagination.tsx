@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/hooks/use-translation";
 import { PaginationData } from "@/types";
 import { Link } from "@inertiajs/react";
 
@@ -6,17 +7,23 @@ export function Pagination({ paginator, itemLabel }: {
     paginator: PaginationData<unknown>;
     itemLabel: string;
 }) {
+    const { t } = useTranslation();
+
     if (paginator.total === 0) {
         return null;
     }
 
-    const pluralLabel = `${itemLabel}${paginator.total === 1 ? '' : 's'}`;
+    const translatedLabel = t(paginator.total === 1 ? itemLabel : `${itemLabel}s`);
 
     return (
         <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <p className="text-xs text-muted-foreground">
-                Showing {paginator.from ?? 0}–{paginator.to ?? 0} of {paginator.total}{' '}
-                {pluralLabel}
+                {t('Showing :from–:to of :total :item', {
+                    from: paginator.from ?? 0,
+                    to: paginator.to ?? 0,
+                    total: paginator.total,
+                    item: translatedLabel,
+                })}
             </p>
 
             {paginator.last_page > 1 && (
@@ -24,28 +31,31 @@ export function Pagination({ paginator, itemLabel }: {
                     {paginator.prev_page_url ? (
                         <Button variant="outline" size="sm" asChild>
                             <Link href={paginator.prev_page_url} preserveScroll>
-                                Previous
+                                {t('Previous')}
                             </Link>
                         </Button>
                     ) : (
                         <Button variant="outline" size="sm" disabled>
-                            Previous
+                            {t('Previous')}
                         </Button>
                     )}
 
                     <span className="text-xs text-muted-foreground tabular-nums">
-                        Page {paginator.current_page} of {paginator.last_page}
+                        {t('Page :current of :last', {
+                            current: paginator.current_page,
+                            last: paginator.last_page,
+                        })}
                     </span>
 
                     {paginator.next_page_url ? (
                         <Button variant="outline" size="sm" asChild>
                             <Link href={paginator.next_page_url} preserveScroll>
-                                Next
+                                {t('Next')}
                             </Link>
                         </Button>
                     ) : (
                         <Button variant="outline" size="sm" disabled>
-                            Next
+                            {t('Next')}
                         </Button>
                     )}
                 </div>

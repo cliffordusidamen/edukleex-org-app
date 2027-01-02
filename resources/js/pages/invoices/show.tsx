@@ -33,7 +33,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn, formatDate, formatMinorAmount } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import type { Invoice, InvoicePayment, Organisation } from '@/types';
 import {
     InvoiceStatusBadge,
@@ -45,25 +46,26 @@ import {
 import PaymentEvidenceDialog from './payment-evidence-dialog';
 
 function PaymentStatusBadge({ status }: { status: string }) {
+    const { t } = useTranslation();
     const normalized = status.toLowerCase();
 
     if (normalized === 'confirmed') {
-        return <Badge variant="success">Confirmed</Badge>;
+        return <Badge variant="success">{t('Confirmed')}</Badge>;
     }
 
     if (normalized === 'rejected') {
-        return <Badge variant="danger">Rejected</Badge>;
+        return <Badge variant="danger">{t('Rejected')}</Badge>;
     }
 
     if (normalized === 'failed') {
-        return <Badge variant="danger">Failed</Badge>;
+        return <Badge variant="danger">{t('Failed')}</Badge>;
     }
 
     if (normalized === 'pending') {
-        return <Badge variant="warning">Pending Review</Badge>;
+        return <Badge variant="warning">{t('Pending Review')}</Badge>;
     }
 
-    return <Badge variant="secondary">{formatInvoiceKind(normalized)}</Badge>;
+    return <Badge variant="secondary">{formatInvoiceKind(normalized, t)}</Badge>;
 }
 
 function formatBasisPoints(basisPoints: number): string {
@@ -75,6 +77,7 @@ function formatBasisPoints(basisPoints: number): string {
 }
 
 export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
+    const { t, locale, formatDate, formatMinorAmount, formatNumber } = useTranslation();
     const organisation = usePage().props.organisation as Organisation | undefined;
     const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
     const [paymentToDelete, setPaymentToDelete] = useState<InvoicePayment | null>(null);
@@ -89,7 +92,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
         router.delete(`/invoices/${invoice.id}/payments/${paymentToDelete.id}`, {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Payment details deleted successfully.');
+                toast.success(t('Payment details deleted successfully.'));
                 setPaymentToDelete(null);
             },
             onError: (errors) => {
@@ -98,7 +101,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                     Object.values(errors ?? {}).find(
                         (value) => typeof value === 'string' && value.trim() !== '',
                     ) ||
-                    'Failed to delete payment details. Please try again.';
+                    t('Failed to delete payment details. Please try again.');
                 toast.error(message);
             },
             onFinish: () => {
@@ -108,7 +111,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
     };
 
     const invoiceNumber = formatInvoiceNumber(invoice);
-    const periodLabel = formatInvoicePeriod(invoice);
+    const periodLabel = formatInvoicePeriod(invoice, t, locale);
     const snapshot = invoice.calculation_snapshot ?? null;
     const billingPeriod = invoice.billing_period;
     const payments: InvoicePayment[] = invoice.payments ?? [];
@@ -131,17 +134,17 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
 
     const lineItemTitle =
         invoice.kind.toLowerCase() === 'delta'
-            ? 'Additional student seat charge'
-            : `${formatInvoiceKind(invoice.kind)} subscription charge`;
+            ? t('Additional student seat charge')
+            : t(':kind subscription charge', { kind: formatInvoiceKind(invoice.kind, t) });
 
     const periodDates =
         billingPeriod?.term_start_date && billingPeriod?.term_end_date
-            ? `${formatInvoiceDate(billingPeriod.term_start_date)} – ${formatInvoiceDate(billingPeriod.term_end_date)}`
+            ? `${formatInvoiceDate(billingPeriod.term_start_date, locale)} – ${formatInvoiceDate(billingPeriod.term_end_date, locale)}`
             : null;
 
     return (
         <>
-            <Head title={`Invoice ${invoiceNumber}`} />
+            <Head title={t('Invoice :number', { number: invoiceNumber })} />
 
             <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-4 print:max-w-none print:p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -150,14 +153,14 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                         <ArrowLeft className="h-4 w-4" />
-                        Back to Invoices
+                        {t('Back to Invoices')}
                     </Link>
 
                     <div className="flex flex-wrap items-center gap-2">
                         {invoice.school && (
                             <Button variant="outline" size="sm" asChild>
                                 <Link href={`/schools/${invoice.school.id}/show/subscriptions`}>
-                                    School Subscriptions
+                                    {t('School Subscriptions')}
                                     <ExternalLink className="h-3.5 w-3.5" />
                                 </Link>
                             </Button>
@@ -170,7 +173,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 onClick={() => setPaymentDialogOpen(true)}
                             >
                                 <Upload className="h-4 w-4" />
-                                Submit Payment Evidence
+                                {t('Submit Payment Evidence')}
                             </Button>
                         )}
                         <Button
@@ -179,7 +182,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                             onClick={() => window.print()}
                         >
                             <Printer className="h-4 w-4" />
-                            Print
+                            {t('Print')}
                         </Button>
                     </div>
                 </div>
@@ -187,12 +190,14 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                 {invoice.is_voided && (
                     <Alert className="border-neutral-300 bg-neutral-50 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100">
                         <Ban className="h-4 w-4" />
-                        <AlertTitle>This invoice has been voided</AlertTitle>
+                        <AlertTitle>{t('This invoice has been voided')}</AlertTitle>
                         <AlertDescription>
                             {invoice.voided_at
-                                ? `Voided on ${formatDate(invoice.voided_at, 'LLL d, yyyy HH:mm')}. `
+                                ? t('Voided on :date. ', {
+                                      date: formatDate(invoice.voided_at, 'LLL d, yyyy HH:mm'),
+                                  })
                                 : ''}
-                            {invoice.void_reason || 'No reason was provided.'}
+                            {invoice.void_reason || t('No reason was provided.')}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -200,9 +205,11 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                 {!invoice.is_voided && invoice.is_overdue && (
                     <Alert variant="destructive" className="print:hidden">
                         <AlertTriangle className="h-4 w-4" />
-                        <AlertTitle>Invoice past due</AlertTitle>
+                        <AlertTitle>{t('Invoice past due')}</AlertTitle>
                         <AlertDescription>
-                            This invoice was due on {formatInvoiceDate(invoice.due_at)}.
+                            {t('This invoice was due on :date.', {
+                                date: formatInvoiceDate(invoice.due_at, locale),
+                            })}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -221,7 +228,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                     )}
                                     <div>
                                         <p className="text-lg font-semibold">
-                                            {organisation?.name ?? 'Organisation'}
+                                            {organisation?.name ?? t('Organisation')}
                                         </p>
                                         {organisation?.primary_email && (
                                             <p className="text-xs text-muted-foreground">
@@ -240,7 +247,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                             <div className="space-y-2 sm:text-right">
                                 <div className="flex items-center gap-2.5 sm:justify-end">
                                     <h1 className="text-2xl font-bold tracking-tight uppercase">
-                                        Invoice
+                                        {t('Invoice')}
                                     </h1>
                                     <InvoiceStatusBadge invoice={invoice} />
                                 </div>
@@ -255,7 +262,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
                             <div className="space-y-1">
                                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                    Billed For
+                                    {t('Billed For')}
                                 </p>
                                 {invoice.school ? (
                                     <>
@@ -280,7 +287,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
 
                             <div className="space-y-1">
                                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                    Billing Period
+                                    {t('Billing Period')}
                                 </p>
                                 <p className="text-sm font-semibold">{periodLabel.primary}</p>
                                 {periodLabel.secondary && (
@@ -299,15 +306,15 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                             <div className="space-y-2 sm:text-right">
                                 <div>
                                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                        Issued Date
+                                        {t('Issued Date')}
                                     </p>
                                     <p className="text-sm font-medium">
-                                        {formatInvoiceDate(invoice.issued_at)}
+                                        {formatInvoiceDate(invoice.issued_at, locale)}
                                     </p>
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                        Due Date
+                                        {t('Due Date')}
                                     </p>
                                     <p
                                         className={cn(
@@ -316,7 +323,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                 'text-red-700 dark:text-red-400',
                                         )}
                                     >
-                                        {formatInvoiceDate(invoice.due_at)}
+                                        {formatInvoiceDate(invoice.due_at, locale)}
                                     </p>
                                 </div>
                             </div>
@@ -326,10 +333,10 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="px-4">Description</TableHead>
-                                        <TableHead className="px-4 text-right">Students</TableHead>
-                                        <TableHead className="px-4 text-right">Unit Price</TableHead>
-                                        <TableHead className="px-4 text-right">Amount</TableHead>
+                                        <TableHead className="px-4">{t('Description')}</TableHead>
+                                        <TableHead className="px-4 text-right">{t('Students')}</TableHead>
+                                        <TableHead className="px-4 text-right">{t('Unit Price')}</TableHead>
+                                        <TableHead className="px-4 text-right">{t('Amount')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -341,24 +348,30 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                     billableDays !== null &&
                                                     dailyRateMinor !== null && (
                                                         <p>
-                                                            {billableDays} billable day
-                                                            {billableDays === 1 ? '' : 's'} ×{' '}
-                                                            {formatMinorAmount(
-                                                                dailyRateMinor,
-                                                                invoice.currency,
+                                                            {t(
+                                                                billableDays === 1
+                                                                    ? ':count billable day'
+                                                                    : ':count billable days',
+                                                                { count: billableDays },
                                                             )}{' '}
-                                                            / student / day
+                                                            ×{' '}
+                                                            {t(':rate / student / day', {
+                                                                rate: formatMinorAmount(
+                                                                    dailyRateMinor,
+                                                                    invoice.currency,
+                                                                ),
+                                                            })}
                                                         </p>
                                                     )}
                                                 {billingType !== 'daily' &&
                                                     periodPriceMinor !== null && (
                                                         <p>
-                                                            Fixed period rate:{' '}
-                                                            {formatMinorAmount(
-                                                                periodPriceMinor,
-                                                                invoice.currency,
-                                                            )}{' '}
-                                                            / student
+                                                            {t('Fixed period rate: :rate / student', {
+                                                                rate: formatMinorAmount(
+                                                                    periodPriceMinor,
+                                                                    invoice.currency,
+                                                                ),
+                                                            })}
                                                         </p>
                                                     )}
                                                 {snapshot?.previously_billed_enrolment_count !==
@@ -368,23 +381,24 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                     snapshot.previously_billed_enrolment_count >
                                                         0 && (
                                                         <p>
-                                                            Total enrolled:{' '}
-                                                            {new Intl.NumberFormat().format(
-                                                                snapshot.total_enrolment_count ?? 0,
-                                                            )}{' '}
-                                                            (
-                                                            {new Intl.NumberFormat().format(
-                                                                snapshot.previously_billed_enrolment_count,
-                                                            )}{' '}
-                                                            previously billed)
+                                                            {t(
+                                                                'Total enrolled: :total (:previous previously billed)',
+                                                                {
+                                                                    total: formatNumber(
+                                                                        snapshot.total_enrolment_count ??
+                                                                            0,
+                                                                    ),
+                                                                    previous: formatNumber(
+                                                                        snapshot.previously_billed_enrolment_count,
+                                                                    ),
+                                                                },
+                                                            )}
                                                         </p>
                                                     )}
                                             </div>
                                         </TableCell>
                                         <TableCell className="px-4 py-4 text-right align-top tabular-nums">
-                                            {quantity !== null
-                                                ? new Intl.NumberFormat().format(quantity)
-                                                : '—'}
+                                            {formatNumber(quantity)}
                                         </TableCell>
                                         <TableCell className="px-4 py-4 text-right align-top tabular-nums">
                                             {unitPriceMinor !== null
@@ -405,7 +419,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <div className="flex justify-end">
                             <div className="w-full max-w-xs space-y-2.5 text-sm">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">Subtotal</span>
+                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
                                     <span className="font-medium tabular-nums">
                                         {formatMinorAmount(grossAmountMinor, invoice.currency)}
                                     </span>
@@ -414,7 +428,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 {hasDiscount && (
                                     <div className="flex items-center justify-between text-green-700 dark:text-green-400">
                                         <span>
-                                            Discount
+                                            {t('Discount')}
                                             {snapshot?.discount_code
                                                 ? ` (${snapshot.discount_code}`
                                                 : ''}
@@ -439,7 +453,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 <Separator />
 
                                 <div className="flex items-center justify-between text-base font-semibold">
-                                    <span>Total</span>
+                                    <span>{t('Total')}</span>
                                     <span
                                         className={cn(
                                             'tabular-nums',
@@ -457,7 +471,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                             <div className="rounded-lg border bg-neutral-50/70 p-4 dark:bg-neutral-900/40 print:bg-transparent">
                                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                                     <Landmark className="h-3.5 w-3.5" />
-                                    Payment Instructions
+                                    {t('Payment Instructions')}
                                 </p>
                                 <p className="text-sm whitespace-pre-line text-foreground">
                                     {paymentInstructions}
@@ -468,8 +482,12 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <Separator />
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                            <span>Currency: {invoice.currency}</span>
-                            <span>Invoice Type: {formatInvoiceKind(invoice.kind)}</span>
+                            <span>{t('Currency: :currency', { currency: invoice.currency })}</span>
+                            <span>
+                                {t('Invoice Type: :type', {
+                                    type: formatInvoiceKind(invoice.kind, t),
+                                })}
+                            </span>
                         </div>
                     </CardContent>
                 </Card>
@@ -477,10 +495,13 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                 <Card className="gap-0 overflow-hidden py-0 print:hidden">
                     <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b py-5">
                         <div className="space-y-1">
-                            <CardTitle className="text-base">Payment Evidence &amp; History</CardTitle>
+                            <CardTitle className="text-base">
+                                {t('Payment Evidence & History')}
+                            </CardTitle>
                             <CardDescription>
-                                Submitted payments remain pending until reviewed and confirmed by
-                                the back office.
+                                {t(
+                                    'Submitted payments remain pending until reviewed and confirmed by the back office.',
+                                )}
                             </CardDescription>
                         </div>
 
@@ -491,7 +512,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 onClick={() => setPaymentDialogOpen(true)}
                             >
                                 <Upload className="h-4 w-4" />
-                                Add Payment Evidence
+                                {t('Add Payment Evidence')}
                             </Button>
                         )}
                     </CardHeader>
@@ -499,7 +520,9 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                     {payments.length > 0 && paymentSummary && (
                         <div className="grid grid-cols-1 divide-y border-b sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                             <div className="px-6 py-4">
-                                <p className="text-xs text-muted-foreground">Confirmed Payments</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('Confirmed Payments')}
+                                </p>
                                 <p className="mt-1 text-base font-semibold text-green-700 tabular-nums dark:text-green-400">
                                     {formatMinorAmount(
                                         paymentSummary.confirmed_minor,
@@ -508,7 +531,9 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 </p>
                             </div>
                             <div className="px-6 py-4">
-                                <p className="text-xs text-muted-foreground">Pending Review</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('Pending Review')}
+                                </p>
                                 <p className="mt-1 text-base font-semibold text-yellow-700 tabular-nums dark:text-yellow-400">
                                     {formatMinorAmount(
                                         paymentSummary.pending_minor,
@@ -517,7 +542,9 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 </p>
                             </div>
                             <div className="px-6 py-4">
-                                <p className="text-xs text-muted-foreground">Remaining Balance</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('Remaining Balance')}
+                                </p>
                                 <p className="mt-1 text-base font-semibold tabular-nums">
                                     {formatMinorAmount(
                                         paymentSummary.remaining_minor,
@@ -532,13 +559,13 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="px-4">Recorded</TableHead>
-                                    <TableHead className="px-4">Method</TableHead>
-                                    <TableHead className="px-4">Reference</TableHead>
-                                    <TableHead className="px-4">Evidence</TableHead>
-                                    <TableHead className="px-4 text-center">Status</TableHead>
-                                    <TableHead className="px-4 text-right">Amount</TableHead>
-                                    <TableHead className="px-4 text-right">Action</TableHead>
+                                    <TableHead className="px-4">{t('Recorded')}</TableHead>
+                                    <TableHead className="px-4">{t('Method')}</TableHead>
+                                    <TableHead className="px-4">{t('Reference')}</TableHead>
+                                    <TableHead className="px-4">{t('Evidence')}</TableHead>
+                                    <TableHead className="px-4 text-center">{t('Status')}</TableHead>
+                                    <TableHead className="px-4 text-right">{t('Amount')}</TableHead>
+                                    <TableHead className="px-4 text-right">{t('Action')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -555,16 +582,17 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                             </div>
                                             {payment.confirmed_at && (
                                                 <div className="text-xs text-muted-foreground">
-                                                    Confirmed{' '}
-                                                    {formatDate(
-                                                        payment.confirmed_at,
-                                                        'LLL d, yyyy',
-                                                    )}
+                                                    {t('Confirmed :date', {
+                                                        date: formatDate(
+                                                            payment.confirmed_at,
+                                                            'LLL d, yyyy',
+                                                        ),
+                                                    })}
                                                 </div>
                                             )}
                                         </TableCell>
                                         <TableCell className="px-4">
-                                            {formatInvoiceKind(payment.method)}
+                                            {formatInvoiceKind(payment.method, t)}
                                         </TableCell>
                                         <TableCell className="px-4 whitespace-normal">
                                             <div>{payment.reference || '—'}</div>
@@ -583,7 +611,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                         rel="noopener noreferrer"
                                                     >
                                                         <ExternalLink className="h-3.5 w-3.5" />
-                                                        View File
+                                                        {t('View File')}
                                                     </a>
                                                 </Button>
                                             ) : (
@@ -611,7 +639,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                                     className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
-                                                    Delete
+                                                    {t('Delete')}
                                                 </Button>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">
@@ -627,12 +655,14 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center text-muted-foreground">
                             <Upload className="h-6 w-6 opacity-60" />
                             <p className="text-sm font-medium text-foreground">
-                                No payment evidence submitted yet
+                                {t('No payment evidence submitted yet')}
                             </p>
                             <p className="max-w-sm text-xs">
                                 {canSubmitPayment
-                                    ? 'Upload a receipt or bank transfer screenshot so the back office can review and confirm your payment.'
-                                    : 'Payment evidence can only be added to issued invoices.'}
+                                    ? t(
+                                          'Upload a receipt or bank transfer screenshot so the back office can review and confirm your payment.',
+                                      )
+                                    : t('Payment evidence can only be added to issued invoices.')}
                             </p>
                         </div>
                     )}
@@ -656,22 +686,23 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                 >
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Delete payment?</DialogTitle>
+                            <DialogTitle>{t('Delete payment?')}</DialogTitle>
                             <DialogDescription>
-                                {paymentToDelete ? (
-                                    <>
-                                        This will permanently delete this{' '}
-                                        {paymentToDelete.status.toLowerCase()} payment of{' '}
-                                        <span className="font-medium text-foreground tabular-nums">
-                                            {formatMinorAmount(
-                                                paymentToDelete.amount_minor,
-                                                paymentToDelete.currency,
-                                            )}
-                                        </span>{' '}
-                                        and remove its uploaded evidence image. To submit a
-                                        corrected payment, upload a new entry afterward.
-                                    </>
-                                ) : null}
+                                {paymentToDelete
+                                    ? t(
+                                          'This will permanently delete this :status payment of :amount and remove its uploaded evidence image. To submit a corrected payment, upload a new entry afterward.',
+                                          {
+                                              status: formatInvoiceKind(
+                                                  paymentToDelete.status,
+                                                  t,
+                                              ).toLowerCase(),
+                                              amount: formatMinorAmount(
+                                                  paymentToDelete.amount_minor,
+                                                  paymentToDelete.currency,
+                                              ),
+                                          },
+                                      )
+                                    : null}
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -681,7 +712,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 onClick={() => setPaymentToDelete(null)}
                                 disabled={deletingPayment}
                             >
-                                Cancel
+                                {t('Cancel')}
                             </Button>
                             <Button
                                 type="button"
@@ -690,7 +721,7 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                                 disabled={deletingPayment}
                             >
                                 <Trash2 className="h-4 w-4" />
-                                {deletingPayment ? 'Deleting...' : 'Delete Payment'}
+                                {t(deletingPayment ? 'Deleting...' : 'Delete Payment')}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

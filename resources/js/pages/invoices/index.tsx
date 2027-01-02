@@ -34,7 +34,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn, formatMinorAmount } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import type { Invoice, InvoiceSummary, PaginationData } from '@/types';
 import {
     InvoiceStatusBadge,
@@ -75,12 +76,16 @@ export default function InvoicesIndex({
     availableStatuses: string[];
     filters: Filters;
 }) {
+    const { t, locale, formatMinorAmount, formatNumber } = useTranslation();
     const [search, setSearch] = useState(filters.search);
 
     const hasActiveFilters = Boolean(filters.search || filters.school_id || filters.status);
 
     const statusOptions = [
-        ...BASE_STATUS_OPTIONS,
+        ...BASE_STATUS_OPTIONS.map((option) => ({
+            value: option.value,
+            label: t(option.label),
+        })),
         ...availableStatuses
             .filter(
                 (status) =>
@@ -89,7 +94,7 @@ export default function InvoicesIndex({
             )
             .map((status) => ({
                 value: status,
-                label: formatInvoiceKind(status),
+                label: formatInvoiceKind(status, t),
             })),
     ];
 
@@ -133,13 +138,13 @@ export default function InvoicesIndex({
 
     return (
         <>
-            <Head title="Invoices" />
+            <Head title={t('Invoices')} />
 
             <div className="space-y-6 px-5 py-4">
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-xl font-semibold tracking-tight">Invoices</h1>
+                    <h1 className="text-xl font-semibold tracking-tight">{t('Invoices')}</h1>
                     <p className="text-sm text-muted-foreground">
-                        View issued invoices across your organisation&apos;s schools.
+                        {t("View issued invoices across your organisation's schools.")}
                     </p>
                 </div>
 
@@ -148,15 +153,15 @@ export default function InvoicesIndex({
                         <CardHeader className="px-5">
                             <CardDescription className="flex items-center gap-1.5 text-xs">
                                 <FileText className="h-3.5 w-3.5" />
-                                Total Issued
+                                {t('Total Issued')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="px-5">
                             <p className="text-2xl font-semibold tabular-nums">
-                                {new Intl.NumberFormat().format(summary.total_count)}
+                                {formatNumber(summary.total_count)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {new Intl.NumberFormat().format(summary.active_count)} active
+                                {t(':count active', { count: formatNumber(summary.active_count) })}
                             </p>
                         </CardContent>
                     </Card>
@@ -165,7 +170,7 @@ export default function InvoicesIndex({
                         <CardHeader className="px-5">
                             <CardDescription className="flex items-center gap-1.5 text-xs">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                Total Invoiced
+                                {t('Total Invoiced')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="px-5">
@@ -189,7 +194,7 @@ export default function InvoicesIndex({
                                 <p className="text-2xl font-semibold tabular-nums">—</p>
                             )}
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Excluding voided invoices
+                                {t('Excluding voided invoices')}
                             </p>
                         </CardContent>
                     </Card>
@@ -198,7 +203,7 @@ export default function InvoicesIndex({
                         <CardHeader className="px-5">
                             <CardDescription className="flex items-center gap-1.5 text-xs">
                                 <AlertTriangle className="h-3.5 w-3.5" />
-                                Overdue
+                                {t('Overdue')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="px-5">
@@ -208,10 +213,10 @@ export default function InvoicesIndex({
                                     summary.overdue_count > 0 && 'text-red-700 dark:text-red-400',
                                 )}
                             >
-                                {new Intl.NumberFormat().format(summary.overdue_count)}
+                                {formatNumber(summary.overdue_count)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Past due date
+                                {t('Past due date')}
                             </p>
                         </CardContent>
                     </Card>
@@ -220,15 +225,15 @@ export default function InvoicesIndex({
                         <CardHeader className="px-5">
                             <CardDescription className="flex items-center gap-1.5 text-xs">
                                 <Ban className="h-3.5 w-3.5" />
-                                Voided
+                                {t('Voided')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="px-5">
                             <p className="text-2xl font-semibold tabular-nums">
-                                {new Intl.NumberFormat().format(summary.void_count)}
+                                {formatNumber(summary.void_count)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Cancelled after issue
+                                {t('Cancelled after issue')}
                             </p>
                         </CardContent>
                     </Card>
@@ -244,26 +249,26 @@ export default function InvoicesIndex({
                             <Input
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
-                                placeholder="Search invoice #, school, or term..."
+                                placeholder={t('Search invoice #, school, or term...')}
                                 className="pl-8"
                             />
                         </div>
                         <Button type="submit" variant="outline" size="default">
-                            Search
+                            {t('Search')}
                         </Button>
                     </form>
 
                     <div className="flex flex-wrap items-center gap-2">
                         {schools.length > 0 && (
                             <select
-                                aria-label="Filter by school"
+                                aria-label={t('Filter by school')}
                                 value={filters.school_id}
                                 onChange={(event) =>
                                     applyFilters({ school_id: event.target.value })
                                 }
                                 className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus:ring-2 focus:ring-ring focus:outline-none"
                             >
-                                <option value="">All schools</option>
+                                <option value="">{t('All schools')}</option>
                                 {schools.map((school) => (
                                     <option key={school.id} value={String(school.id)}>
                                         {school.name}
@@ -273,14 +278,14 @@ export default function InvoicesIndex({
                         )}
 
                         <select
-                            aria-label="Filter by status"
+                            aria-label={t('Filter by status')}
                             value={filters.status}
                             onChange={(event) =>
                                 applyFilters({ status: event.target.value })
                             }
                             className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus:ring-2 focus:ring-ring focus:outline-none"
                         >
-                            <option value="">All statuses</option>
+                            <option value="">{t('All statuses')}</option>
                             {statusOptions.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
@@ -296,7 +301,7 @@ export default function InvoicesIndex({
                                 onClick={clearFilters}
                             >
                                 <X className="h-4 w-4" />
-                                Clear
+                                {t('Clear')}
                             </Button>
                         )}
                     </div>
@@ -308,20 +313,20 @@ export default function InvoicesIndex({
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="px-4">Invoice #</TableHead>
-                                        <TableHead className="px-4">School</TableHead>
-                                        <TableHead className="px-4">Period</TableHead>
-                                        <TableHead className="px-4">Type</TableHead>
-                                        <TableHead className="px-4">Issued</TableHead>
-                                        <TableHead className="px-4">Due Date</TableHead>
-                                        <TableHead className="px-4 text-center">Status</TableHead>
-                                        <TableHead className="px-4 text-right">Amount</TableHead>
-                                        <TableHead className="px-4 text-right">Action</TableHead>
+                                        <TableHead className="px-4">{t('Invoice #')}</TableHead>
+                                        <TableHead className="px-4">{t('School')}</TableHead>
+                                        <TableHead className="px-4">{t('Period')}</TableHead>
+                                        <TableHead className="px-4">{t('Type')}</TableHead>
+                                        <TableHead className="px-4">{t('Issued')}</TableHead>
+                                        <TableHead className="px-4">{t('Due Date')}</TableHead>
+                                        <TableHead className="px-4 text-center">{t('Status')}</TableHead>
+                                        <TableHead className="px-4 text-right">{t('Amount')}</TableHead>
+                                        <TableHead className="px-4 text-right">{t('Action')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {invoices.data.map((invoice) => {
-                                        const period = formatInvoicePeriod(invoice);
+                                        const period = formatInvoicePeriod(invoice, t, locale);
 
                                         return (
                                             <TableRow key={invoice.id}>
@@ -358,10 +363,10 @@ export default function InvoicesIndex({
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="px-4">
-                                                    {formatInvoiceKind(invoice.kind)}
+                                                    {formatInvoiceKind(invoice.kind, t)}
                                                 </TableCell>
                                                 <TableCell className="px-4">
-                                                    {formatInvoiceDate(invoice.issued_at)}
+                                                    {formatInvoiceDate(invoice.issued_at, locale)}
                                                 </TableCell>
                                                 <TableCell
                                                     className={cn(
@@ -370,7 +375,7 @@ export default function InvoicesIndex({
                                                             'font-medium text-red-700 dark:text-red-400',
                                                     )}
                                                 >
-                                                    {formatInvoiceDate(invoice.due_at)}
+                                                    {formatInvoiceDate(invoice.due_at, locale)}
                                                 </TableCell>
                                                 <TableCell className="px-4 text-center">
                                                     <InvoiceStatusBadge invoice={invoice} />
@@ -391,7 +396,7 @@ export default function InvoicesIndex({
                                                     <Button variant="outline" size="sm" asChild>
                                                         <Link href={`/invoices/${invoice.id}`}>
                                                             <Eye className="h-3.5 w-3.5" />
-                                                            View
+                                                            {t('View')}
                                                         </Link>
                                                     </Button>
                                                 </TableCell>
@@ -404,8 +409,12 @@ export default function InvoicesIndex({
 
                         <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
                             <p className="text-xs text-muted-foreground">
-                                Showing {invoices.from ?? 0}–{invoices.to ?? 0} of {invoices.total}{' '}
-                                invoice{invoices.total === 1 ? '' : 's'}
+                                {t('Showing :from–:to of :total :item', {
+                                    from: invoices.from ?? 0,
+                                    to: invoices.to ?? 0,
+                                    total: invoices.total,
+                                    item: t(invoices.total === 1 ? 'invoice' : 'invoices'),
+                                })}
                             </p>
 
                             {invoices.last_page > 1 && (
@@ -413,28 +422,31 @@ export default function InvoicesIndex({
                                     {invoices.prev_page_url ? (
                                         <Button variant="outline" size="sm" asChild>
                                             <Link href={invoices.prev_page_url} preserveScroll>
-                                                Previous
+                                                {t('Previous')}
                                             </Link>
                                         </Button>
                                     ) : (
                                         <Button variant="outline" size="sm" disabled>
-                                            Previous
+                                            {t('Previous')}
                                         </Button>
                                     )}
 
                                     <span className="text-xs text-muted-foreground tabular-nums">
-                                        Page {invoices.current_page} of {invoices.last_page}
+                                        {t('Page :current of :last', {
+                                            current: invoices.current_page,
+                                            last: invoices.last_page,
+                                        })}
                                     </span>
 
                                     {invoices.next_page_url ? (
                                         <Button variant="outline" size="sm" asChild>
                                             <Link href={invoices.next_page_url} preserveScroll>
-                                                Next
+                                                {t('Next')}
                                             </Link>
                                         </Button>
                                     ) : (
                                         <Button variant="outline" size="sm" disabled>
-                                            Next
+                                            {t('Next')}
                                         </Button>
                                     )}
                                 </div>
@@ -450,19 +462,21 @@ export default function InvoicesIndex({
                                 </EmptyMedia>
                                 <EmptyTitle>
                                     {hasActiveFilters
-                                        ? 'No matching invoices'
-                                        : 'No issued invoices yet'}
+                                        ? t('No matching invoices')
+                                        : t('No issued invoices yet')}
                                 </EmptyTitle>
                                 <EmptyDescription>
                                     {hasActiveFilters
-                                        ? 'Try adjusting your search or filter criteria.'
-                                        : 'Issued invoices for your schools will appear here once they are published from billing.'}
+                                        ? t('Try adjusting your search or filter criteria.')
+                                        : t(
+                                              'Issued invoices for your schools will appear here once they are published from billing.',
+                                          )}
                                 </EmptyDescription>
                             </EmptyHeader>
                             {hasActiveFilters && (
                                 <EmptyContent>
                                     <Button variant="outline" onClick={clearFilters}>
-                                        Clear filters
+                                        {t('Clear filters')}
                                     </Button>
                                 </EmptyContent>
                             )}

@@ -1,4 +1,5 @@
 import React, { forwardRef } from "react"
+import { useTranslation } from "@/hooks/use-translation"
 import {
     Select,
     SelectContent,
@@ -29,6 +30,7 @@ type SelectInputProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
 }
 
 const SelectInput = forwardRef<HTMLButtonElement, SelectInputProps>((props, ref) => {
+    const { t } = useTranslation()
     const { name, label, error, wrapperClassName = "", className = "", options, value, onValueChange } = props
 
     return (
@@ -48,7 +50,7 @@ const SelectInput = forwardRef<HTMLButtonElement, SelectInputProps>((props, ref)
                             : "border-gray-400 focus:border-sky-600"
                         } ${className}`}
                 >
-                    <SelectValue placeholder="Select an option" />
+                    <SelectValue placeholder={t('Select an option')} />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map((opt) => (

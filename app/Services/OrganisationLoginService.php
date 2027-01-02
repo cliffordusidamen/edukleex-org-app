@@ -71,10 +71,10 @@ class OrganisationLoginService
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
-                flashDanger('We could not find an organisation for your account. Please contact support.');
+                flashDanger(__('We could not find an organisation for your account. Please contact support.'));
 
                 return $wantsJson
-                    ? response()->json(['message' => 'Organisation not found for this account.'], 403)
+                    ? response()->json(['message' => __('Organisation not found for this account.')], 403)
                     : redirect('/login');
             }
 

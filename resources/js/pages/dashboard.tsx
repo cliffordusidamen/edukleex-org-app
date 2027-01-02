@@ -9,6 +9,7 @@ import {
     AlertCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from '@/hooks/use-translation';
 import { dashboard } from '@/routes';
 
 type SchoolsStats = {
@@ -42,41 +43,43 @@ export default function Dashboard({
     studentsStats: StudentsStats;
     invoicesStats: InvoicesStats;
 }) {
+    const { t, formatNumber } = useTranslation();
+
     const groups: { title: string; icon: ComponentType<{ className?: string }>; items: StatItem[] }[] = [
         {
-            title: 'Schools',
+            title: t('Schools'),
             icon: Building2,
             items: [
-                { label: 'Total', value: schoolsStats.total, icon: Building2, accent: 'text-blue-600' },
-                { label: 'No session/term', value: schoolsStats.without_current_session, icon: CalendarClock, accent: 'text-amber-600' },
-                { label: 'Active subscription', value: schoolsStats.with_active_subscription, icon: ShieldCheck, accent: 'text-emerald-600' },
+                { label: t('Total'), value: schoolsStats.total, icon: Building2, accent: 'text-blue-600' },
+                { label: t('No session/term'), value: schoolsStats.without_current_session, icon: CalendarClock, accent: 'text-amber-600' },
+                { label: t('Active subscription'), value: schoolsStats.with_active_subscription, icon: ShieldCheck, accent: 'text-emerald-600' },
             ],
         },
         {
-            title: 'Students',
+            title: t('Students'),
             icon: GraduationCap,
             items: [
-                { label: 'Active', value: studentsStats.active, icon: GraduationCap, accent: 'text-indigo-600' },
+                { label: t('Active'), value: studentsStats.active, icon: GraduationCap, accent: 'text-indigo-600' },
             ],
         },
         {
-            title: 'Invoices',
+            title: t('Invoices'),
             icon: FileText,
             items: [
-                { label: 'Not fully paid', value: invoicesStats.not_fully_paid, icon: FileText, accent: 'text-blue-600' },
-                { label: 'Overdue', value: invoicesStats.overdue, icon: AlertCircle, accent: 'text-rose-600' },
+                { label: t('Not fully paid'), value: invoicesStats.not_fully_paid, icon: FileText, accent: 'text-blue-600' },
+                { label: t('Overdue'), value: invoicesStats.overdue, icon: AlertCircle, accent: 'text-rose-600' },
             ],
         },
     ];
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('Dashboard')} />
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{t('Dashboard')}</h1>
                     <p className="text-sm text-muted-foreground">
-                        Overview of your organisation.
+                        {t('Overview of your organisation.')}
                     </p>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
@@ -106,7 +109,7 @@ export default function Dashboard({
                                                         <Icon className={`h-4 w-4 ${item.accent}`} />
                                                         <span className="text-xs text-muted-foreground">{item.label}</span>
                                                     </div>
-                                                    <div className="mt-1 text-2xl font-bold">{item.value}</div>
+                                                    <div className="mt-1 text-2xl font-bold tabular-nums">{formatNumber(item.value)}</div>
                                                 </div>
                                             );
                                         })}

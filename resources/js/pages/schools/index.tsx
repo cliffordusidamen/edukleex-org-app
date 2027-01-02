@@ -8,6 +8,7 @@ import SchoolFormDialog from "./school-form-dialog";
 import { usePage } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
 import { Pagination } from "@/components/pagination";
+import { useTranslation } from "@/hooks/use-translation";
 
 export default function OrganisationSchools({
     schools,
@@ -16,14 +17,14 @@ export default function OrganisationSchools({
     schools: PaginationData<School>
     countries: { id: number, name: string }[],
 }) {
-
+    const { t } = useTranslation();
     const organisation = usePage().props.organisation as Organisation;
 
     const [createSchoolDialogOpen, setCreateSchoolDialogOpen] = useState(false); 
 
     return (
         <>
-            <Head title="Schools" />
+            <Head title={t('Schools')} />
 
             {!schools.data.length && (
                 <Empty>
@@ -32,13 +33,13 @@ export default function OrganisationSchools({
                             <AlertCircleIcon size={20} />
                         </EmptyMedia>
 
-                        <EmptyTitle>No School Added Yet!</EmptyTitle>
+                        <EmptyTitle>{t('No School Added Yet!')}</EmptyTitle>
                     </EmptyHeader>
 
                     <EmptyContent>
-                        <Button>
+                        <Button onClick={() => setCreateSchoolDialogOpen(true)}>
                             <PlusIcon className="mr-2" />
-                            Add a school
+                            {t('Add a school')}
                         </Button>
                     </EmptyContent>
                 </Empty>
@@ -47,12 +48,12 @@ export default function OrganisationSchools({
             {!!schools.data.length && (
                 <div className="px-5 py-4">
                     <div className="flex items-center justify-between mb-4">
-                        <div className="text-lg">Schools</div>
+                        <div className="text-lg">{t('Schools')}</div>
 
                         <div className="mb-2 flex items-center justify-end">
                             <Button onClick={() => setCreateSchoolDialogOpen(true)}>
                                 <PlusIcon className="mr-2" />
-                                Add a school
+                                {t('Add a school')}
                             </Button>
                         </div>
                     </div>

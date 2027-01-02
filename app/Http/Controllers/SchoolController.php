@@ -265,7 +265,7 @@ class SchoolController extends Controller
 
             return redirect()
                 ->route('schools.index')
-                ->withErrors(['message' => 'Failed to create school. Please try again.']);
+                ->withErrors(['message' => __('Failed to create school. Please try again.')]);
         }
 
         return redirect()->route('schools.index');
@@ -300,7 +300,7 @@ class SchoolController extends Controller
 
             return redirect()
                 ->route('schools.index')
-                ->withErrors(['message' => 'Failed to update school. Please try again.']);
+                ->withErrors(['message' => __('Failed to update school. Please try again.')]);
         }
 
         return redirect()->route('schools.index');
@@ -312,7 +312,7 @@ class SchoolController extends Controller
             if (empty($school->id) || $school->organisation_id != session('__saas.organisation.id')) {
                 return redirect()
                     ->route('schools.show.employees', ['school' => $school->id])
-                    ->withErrors(['message' => 'School not found.']);
+                    ->withErrors(['message' => __('School not found.')]);
             }
 
             $resp = $this->saasService->saveEmployee($school, $request->except(['_token', '_method']));
@@ -321,7 +321,7 @@ class SchoolController extends Controller
             // (SaasService normalises all HTTP failures to an `errors` key,
             // but guard here as well so a silent null can never flash success.)
             if (!is_array($resp) || $resp === [] || isset($resp['errors']) || isset($resp['error']) || ($resp['success'] ?? null) === false) {
-                $errors = backOfficeErrors($resp, 'Failed to create employee. The employee was not saved.');
+                $errors = backOfficeErrors($resp, __('Failed to create employee. The employee was not saved.'));
 
                 return redirect()
                     ->route('schools.show.employees', ['school' => $school->id])
@@ -333,12 +333,12 @@ class SchoolController extends Controller
 
             return redirect()
                 ->route('schools.show.employees', ['school' => $school->id])
-                ->withErrors(['message' => 'Failed to create employee. Please try again.'])
+                ->withErrors(['message' => __('Failed to create employee. Please try again.')])
                 ->withInput();
         }
 
         return redirect()
             ->route('schools.show.employees', ['school' => $school->id])
-            ->with('success', 'Employee added successfully.');
+            ->with('success', __('Employee added successfully.'));
     }
 }

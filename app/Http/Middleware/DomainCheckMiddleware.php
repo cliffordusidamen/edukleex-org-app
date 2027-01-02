@@ -31,7 +31,7 @@ class DomainCheckMiddleware
         }
 
         if (!$request->session()->has('__saas.organisation')) {
-            abort(404, 'Not found - ER_DOMAIN_NOT_FOUND');
+            abort(404, __('Not found - ER_DOMAIN_NOT_FOUND'));
         }
 
         $request->attributes->set('organisation', $request->session()->get('__saas.organisation'));

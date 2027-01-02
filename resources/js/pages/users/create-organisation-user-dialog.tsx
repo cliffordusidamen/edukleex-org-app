@@ -8,6 +8,7 @@ import { FlashDisplay } from "@/components/flash-default";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useTranslation } from "@/hooks/use-translation";
 import toast from "react-hot-toast";
 
 export default function CreateOrganisationUserDialog({
@@ -19,6 +20,7 @@ export default function CreateOrganisationUserDialog({
     open: boolean,
     onOpenChange?: (open: boolean) => void,
 }) {
+    const { t } = useTranslation();
     const [internalOpen, setInternalOpen] = useState(open);
     const [passwordVisible, setPasswordVisible] = useState(false);
     const [autoGeneratePassword, setAutoGeneratePassword] = useState(false);
@@ -35,7 +37,7 @@ export default function CreateOrganisationUserDialog({
         >
             <DialogContent>
                 <DialogHeader className="border-b pb-4">
-                    <DialogTitle>Create Administrator</DialogTitle>
+                    <DialogTitle>{t('Create Administrator')}</DialogTitle>
                 </DialogHeader>
 
 
@@ -55,7 +57,7 @@ export default function CreateOrganisationUserDialog({
                             (formRef.current as HTMLFormElement)?.reset();
                         }
                         setInternalOpen(false);
-                        toast.success("User created successfully", { duration: 3000 });
+                        toast.success(t('User created successfully'), { duration: 3000 });
                         setTimeout(() => {
                             router.replace({
                                 url: `/users`,
@@ -76,7 +78,7 @@ export default function CreateOrganisationUserDialog({
                             <div className="-mx-4 no-scrollbar max-h-[50vh] overflow-y-auto px-4">
                                 <div className="p-4">
                                     <TextInput
-                                        label="First Name"
+                                        label={t('First Name')}
                                         name="first_name"
                                         type="text"
                                         error={errors.first_name}
@@ -86,7 +88,7 @@ export default function CreateOrganisationUserDialog({
 
                                 <div className="p-4">
                                     <TextInput
-                                        label="Last Name"
+                                        label={t('Last Name')}
                                         name="last_name"
                                         type="text"
                                         error={errors.last_name}
@@ -96,7 +98,7 @@ export default function CreateOrganisationUserDialog({
 
                                 <div className="p-4">
                                     <TextInput
-                                        label="Email"
+                                        label={t('Email')}
                                         name="email"
                                         type="email"
                                         error={errors.email}
@@ -109,7 +111,7 @@ export default function CreateOrganisationUserDialog({
                                         <div className="w-full flex items-end justify-start">
                                             <div className="grow max-w-full">
                                                 <TextInput
-                                                    label="Password"
+                                                    label={t('Password')}
                                                     name="password"
                                                     type={passwordVisible ? "text" : "password"}
                                                     error={errors.password}
@@ -146,8 +148,8 @@ export default function CreateOrganisationUserDialog({
                                             onCheckedChange={(checked) => setAutoGeneratePassword(checked as boolean)}
                                         />
                                         <div>
-                                            Auto-generate password
-                                            <p className="text-muted mt-2">A random password will be generated and sent to this user.</p>
+                                            {t('Auto-generate password')}
+                                            <p className="text-muted mt-2">{t('A random password will be generated and sent to this user.')}</p>
                                         </div>
                                     </Label>
                                 </div>
@@ -159,7 +161,7 @@ export default function CreateOrganisationUserDialog({
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    {processing ? 'Please wait...' : 'SUBMIT'}
+                                    {t(processing ? 'Please wait...' : 'SUBMIT')}
                                 </Button>
                             </DialogFooter>
                         </>

@@ -16,7 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { formatMinorAmount } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 import type { Invoice } from '@/types';
 import { formatInvoiceNumber } from './invoice-status-badge';
 
@@ -40,6 +40,7 @@ export default function PaymentEvidenceDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t, formatMinorAmount } = useTranslation();
     const defaultAmountMinor =
         invoice.payment_summary && invoice.payment_summary.remaining_minor > 0
             ? invoice.payment_summary.remaining_minor
@@ -104,7 +105,9 @@ export default function PaymentEvidenceDialog({
             preserveScroll: true,
             onSuccess: () => {
                 toast.success(
-                    'Payment evidence submitted. It will be reviewed and confirmed by the back office.',
+                    t(
+                        'Payment evidence submitted. It will be reviewed and confirmed by the back office.',
+                    ),
                 );
                 reset();
                 setData('amount', minorToMajorInput(defaultAmountMinor));
@@ -117,7 +120,7 @@ export default function PaymentEvidenceDialog({
                     Object.values(formErrors ?? {}).find(
                         (value) => typeof value === 'string' && value.trim() !== '',
                     ) ||
-                    'Failed to submit payment evidence. Please check the form and try again.';
+                    t('Failed to submit payment evidence. Please check the form and try again.');
 
                 toast.error(firstMessage);
             },
@@ -128,14 +131,15 @@ export default function PaymentEvidenceDialog({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Submit Payment Evidence</DialogTitle>
+                    <DialogTitle>{t('Submit Payment Evidence')}</DialogTitle>
                     <DialogDescription>
-                        Upload proof of payment for invoice{' '}
-                        <span className="font-mono font-medium text-foreground">
-                            {formatInvoiceNumber(invoice)}
-                        </span>{' '}
-                        ({formatMinorAmount(invoice.amount_minor, invoice.currency)}). Payments
-                        remain pending until reviewed and confirmed by the back office.
+                        {t(
+                            'Upload proof of payment for invoice :number (:amount). Payments remain pending until reviewed and confirmed by the back office.',
+                            {
+                                number: formatInvoiceNumber(invoice),
+                                amount: formatMinorAmount(invoice.amount_minor, invoice.currency),
+                            },
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -149,7 +153,7 @@ export default function PaymentEvidenceDialog({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label htmlFor="payment-amount">
-                                Amount Paid ({invoice.currency})
+                                {t('Amount Paid (:currency)', { currency: invoice.currency })}
                             </Label>
                             <Input
                                 id="payment-amount"
@@ -164,7 +168,7 @@ export default function PaymentEvidenceDialog({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="payment-method">Payment Method</Label>
+                            <Label htmlFor="payment-method">{t('Payment Method')}</Label>
                             <select
                                 id="payment-method"
                                 value={data.method}
@@ -173,7 +177,7 @@ export default function PaymentEvidenceDialog({
                             >
                                 {PAYMENT_METHODS.map((option) => (
                                     <option key={option.value} value={option.value}>
-                                        {option.label}
+                                        {t(option.label)}
                                     </option>
                                 ))}
                             </select>
@@ -183,13 +187,14 @@ export default function PaymentEvidenceDialog({
 
                     <div className="space-y-1.5">
                         <Label htmlFor="payment-reference">
-                            Transaction Reference <span className="text-muted-foreground">(optional)</span>
+                            {t('Transaction Reference')}{' '}
+                            <span className="text-muted-foreground">({t('Optional')})</span>
                         </Label>
                         <Input
                             id="payment-reference"
                             type="text"
                             maxLength={255}
-                            placeholder="e.g. TXN-2026-123456"
+                            placeholder={t('e.g. TXN-2026-123456')}
                             value={data.reference}
                             onChange={(event) => setData('reference', event.target.value)}
                         />
@@ -198,7 +203,7 @@ export default function PaymentEvidenceDialog({
 
                     <div className="space-y-1.5">
                         <Label htmlFor="payment-evidence">
-                            Evidence Image <span className="text-red-500">*</span>
+                            {t('Evidence Image')} <span className="text-red-500">*</span>
                         </Label>
                         <Input
                             id="payment-evidence"
@@ -208,7 +213,7 @@ export default function PaymentEvidenceDialog({
                             required
                         />
                         <p className="text-xs text-muted-foreground">
-                            Accepted formats: JPG, JPEG, PNG, or WEBP (max 5 MB).
+                            {t('Accepted formats: JPG, JPEG, PNG, or WEBP (max 5 MB).')}
                         </p>
                         <InputError message={errors.evidence} />
 
@@ -217,7 +222,7 @@ export default function PaymentEvidenceDialog({
                                 {previewUrl ? (
                                     <img
                                         src={previewUrl}
-                                        alt="Payment evidence preview"
+                                        alt={t('Payment evidence preview')}
                                         className="h-12 w-12 rounded border bg-white object-cover"
                                     />
                                 ) : (
@@ -239,13 +244,14 @@ export default function PaymentEvidenceDialog({
 
                     <div className="space-y-1.5">
                         <Label htmlFor="payment-notes">
-                            Notes <span className="text-muted-foreground">(optional)</span>
+                            {t('Notes')}{' '}
+                            <span className="text-muted-foreground">({t('Optional')})</span>
                         </Label>
                         <Textarea
                             id="payment-notes"
                             rows={3}
                             maxLength={1000}
-                            placeholder="Add any extra details for the reviewing team..."
+                            placeholder={t('Add any extra details for the reviewing team...')}
                             value={data.notes}
                             onChange={(event) => setData('notes', event.target.value)}
                         />
@@ -259,11 +265,11 @@ export default function PaymentEvidenceDialog({
                             onClick={() => handleClose(false)}
                             disabled={processing}
                         >
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={processing}>
                             <Upload className="h-4 w-4" />
-                            {processing ? 'Submitting...' : 'Submit Evidence'}
+                            {t(processing ? 'Submitting...' : 'Submit Evidence')}
                         </Button>
                     </DialogFooter>
                 </form>
