@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,28 @@ test('default subdomain and central login pages are not branded', function () {
     $this->get('http://app.test/login')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('is_custom_domain', false));
+});
+
+test('authenticated user gets organisation branding when session organisation is missing', function () {
+    Http::fake([
+        '*/api/org-app/org-info*' => Http::response([
+            'id' => 7,
+            'name' => 'Acme Education',
+            'logo_url' => 'http://localhost:8000/storage/logos/acme.png',
+        ]),
+    ]);
+
+    $user = User::findOrFail($this->userId);
+
+    $this->actingAs($user)
+        ->get('http://app.test/settings/appearance')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('organisation.id', 7)
+            ->where('organisation.name', 'Acme Education')
+            ->where('organisation.logo_url', 'http://localhost:8000/storage/logos/acme.png'));
+
+    $this->assertSame(7, session('__saas.organisation.id'));
 });
 
 test('small organisation logs in on the central domain and stays there', function () {

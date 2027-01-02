@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\BackOfficeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Middleware;
@@ -54,11 +55,46 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            'organisation' => organisationOrNull(),
+            'organisation' => fn () => $this->resolveOrganisation($request),
             'is_custom_domain' => isCustomDomainHost($request->getHost()),
             'app_domain' => config('app.domain'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Resolve organisation branding from the session, or establish it from
+     * the authenticated user's organisation association.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function resolveOrganisation(Request $request): ?array
+    {
+        $organisation = organisationOrNull();
+
+        if (is_array($organisation) && isset($organisation['id'])) {
+            return $organisation;
+        }
+
+        $user = $request->user();
+        $organisationId = is_object($user) ? (int) ($user->organisation_id ?? 0) : 0;
+
+        if ($organisationId <= 0) {
+            return null;
+        }
+
+        $organisation = (new BackOfficeService())->getOrganisationDataById($organisationId);
+
+        if (! is_array($organisation) || ! isset($organisation['id'])) {
+            return null;
+        }
+
+        $request->session()->put('__saas', [
+            'organisation' => $organisation,
+            'refresh_at' => time() + 3600,
+        ]);
+
+        return $organisation;
     }
 
     /**
